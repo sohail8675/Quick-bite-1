@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile document storing role, phone number, and linked identifiers",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth User ID"
+        },
+        "phone": {
+          "type": "string",
+          "description": "E.164 formatted registered phone number"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "restaurant", "admin"],
+          "description": "Assigned access control role"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the user"
+        },
+        "empId": {
+          "type": "string",
+          "description": "Employee ID for customer users"
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Assigned company ID for corporate or factory employees"
+        },
+        "restaurantId": {
+          "type": "string",
+          "description": "Assigned restaurant ID if role is restaurant"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp or server timestamp of profile creation"
+        }
+      },
+      "required": ["uid", "phone", "role"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Kitchen partner profile and operational parameters",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique restaurant identifier"
+        },
+        "name": {
+          "type": "string",
+          "description": "Commercial kitchen or vendor name"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Registered contact and alert phone number"
+        },
+        "cuisine": {
+          "type": "string",
+          "description": "Cuisine type or food category"
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Campus company served"
+        },
+        "routeId": {
+          "type": "string",
+          "description": "Assigned transit bus route"
+        },
+        "stopId": {
+          "type": "string",
+          "description": "Handover stop ID"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the restaurant manager or kitchen staff"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE", "ON_HOLD"],
+          "description": "Current operational status"
+        }
+      },
+      "required": ["id", "name", "phone", "companyId"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Meal order record placed by a verified customer",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Order identification number"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Firebase Auth UID or customer identifier"
+        },
+        "customerEmpId": {
+          "type": "string",
+          "description": "Customer employee ID"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer full name"
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Contact phone number for SMS and delivery coordination"
+        },
+        "restaurantId": {
+          "type": "string",
+          "description": "Assigned restaurant partner ID"
+        },
+        "restaurantName": {
+          "type": "string",
+          "description": "Name of the kitchen preparing the food"
+        },
+        "restaurantPhone": {
+          "type": "string",
+          "description": "Kitchen phone number"
+        },
+        "deliveryType": {
+          "type": "string",
+          "enum": ["COMPANY_DELIVERY", "BUS_DELIVERY"],
+          "description": "Fulfillment delivery model"
+        },
+        "routeId": {
+          "type": "string",
+          "description": "Bus route identifier"
+        },
+        "busNumber": {
+          "type": "string",
+          "description": "Assigned bus number or plate"
+        },
+        "stopId": {
+          "type": "string",
+          "description": "Handover stop ID"
+        },
+        "stopName": {
+          "type": "string",
+          "description": "Handover stop name"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["placed", "confirmed", "cooking", "out_for_delivery", "delivered", "cancelled"],
+          "description": "Current lifecycle status of the order"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total order amount in INR"
+        },
+        "handoverCode": {
+          "type": "string",
+          "description": "Secret PIN for physical meal collection"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        }
+      },
+      "required": ["id", "customerId", "restaurantId", "totalAmount", "status", "deliveryType"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Food menu item provided by a restaurant",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Menu item unique identifier"
+        },
+        "restaurantId": {
+          "type": "string",
+          "description": "Owning restaurant ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Item title"
+        },
+        "description": {
+          "type": "string",
+          "description": "Dish description and ingredients"
+        },
+        "price": {
+          "type": "number",
+          "description": "Price in INR"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Lunch Meals", "Quick Snacks", "Beverages", "Combos"],
+          "description": "Menu category"
+        },
+        "isVeg": {
+          "type": "boolean",
+          "description": "Vegetarian flag"
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether item is currently in stock"
+        },
+        "prepTimeMinutes": {
+          "type": "number",
+          "description": "Standard prep time in minutes"
+        }
+      },
+      "required": ["id", "restaurantId", "name", "price", "category", "isVeg"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Corporate campus or factory profile",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Company code or ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Registered company or plant name"
+        },
+        "code": {
+          "type": "string",
+          "description": "Short code"
+        },
+        "address": {
+          "type": "string",
+          "description": "Physical facility address"
+        }
+      },
+      "required": ["id", "name", "code"]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Factory or corporate work shift schedule",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Shift unique ID"
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Target company ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Shift name (e.g. Morning Shift, Evening Shift)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Shift start time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Shift end time"
+        }
+      },
+      "required": ["id", "companyId", "name"]
+    },
+    "Bus": {
+      "title": "Bus",
+      "description": "Employee transport vehicle and route configuration",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Bus ID or vehicle code"
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Operating company ID"
+        },
+        "busNumber": {
+          "type": "string",
+          "description": "Vehicle number plate or route label"
+        },
+        "routeNumber": {
+          "type": "string",
+          "description": "Designated route number"
+        },
+        "departurePoint": {
+          "type": "string",
+          "description": "Boarding bay location"
+        },
+        "departureTime": {
+          "type": "string",
+          "description": "Departure time"
+        }
+      },
+      "required": ["id", "companyId", "busNumber"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles linked to Firebase Auth UID with customer, restaurant, or admin roles"
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": "Restaurant",
+      "description": "Restaurant partner master profiles"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Food orders placed by customers and managed by assigned restaurants"
+    },
+    "/menuItems/{menuItemId}": {
+      "schema": "MenuItem",
+      "description": "Catalogue of meal items and snacks offered by restaurants"
+    },
+    "/companies/{companyId}": {
+      "schema": "Company",
+      "description": "Onboarded companies and factory campuses"
+    },
+    "/shifts/{shiftId}": {
+      "schema": "Shift",
+      "description": "Company operational shift schedules and lunch windows"
+    },
+    "/buses/{busId}": {
+      "schema": "Bus",
+      "description": "Commuter buses and shuttle transit routes"
+    }
+  }
+}

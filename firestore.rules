@@ -1,0 +1,205 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all access to any unspecified collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (userExists() && getUserData().role == 'admin') ||
+        request.auth.token.email == 'shaiksuhail8675@gmail.com'
+      );
+    }
+
+    function isCustomer() {
+      return isSignedIn() && userExists() && getUserData().role == 'customer';
+    }
+
+    function isRestaurantUser() {
+      return isSignedIn() && userExists() && getUserData().role == 'restaurant';
+    }
+
+    function getRestaurantId() {
+      return getUserData().restaurantId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // -------------------------------------------------------------
+    // 1. Users Collection
+    // Customer, Restaurant Staff, and Admin profiles linked to Firebase Auth UID
+    // -------------------------------------------------------------
+    match /users/{userId} {
+      // Customer & Restaurant can read only their own profile document. Admin can read all.
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      // Only Admin can list all user accounts (prevents employee user enumeration)
+      allow list: if isAdmin();
+
+      // On phone OTP sign-up, user creates their own profile document matching auth.uid
+      allow create: if isSignedIn() && (
+        (
+          request.auth.uid == userId &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.role in ['customer', 'restaurant']
+        ) ||
+        isAdmin()
+      );
+
+      // User can update their own details but cannot self-escalate role to admin
+      allow update: if isSignedIn() && (
+        (
+          request.auth.uid == userId &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.role == resource.data.role
+        ) ||
+        isAdmin()
+      );
+
+      // Only Admin can delete user profile records
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------
+    // 2. Restaurants Collection
+    // Kitchen partner profiles and operational parameters
+    // -------------------------------------------------------------
+    match /restaurants/{restaurantId} {
+      // Verified users can read restaurant profiles to browse food menus
+      allow get, list: if isSignedIn();
+
+      // Only Admin can onboard or remove restaurants
+      allow create, delete: if isAdmin();
+
+      // Admin or the assigned restaurant manager can update operating details
+      allow update: if isAdmin() || (
+        isRestaurantUser() && (
+          getRestaurantId() == restaurantId ||
+          (resource.data.ownerUid != null && resource.data.ownerUid == request.auth.uid)
+        )
+      );
+    }
+
+    // -------------------------------------------------------------
+    // 3. Menu Items Collection
+    // Dish catalogues belonging to restaurants
+    // -------------------------------------------------------------
+    match /menuItems/{menuItemId} {
+      // Authenticated customers and staff can browse menu items
+      allow get, list: if isSignedIn();
+
+      // Restaurant can add items ONLY under its own restaurantId; Admin can add for any
+      allow create: if isAdmin() || (
+        isRestaurantUser() &&
+        request.resource.data.restaurantId == getRestaurantId()
+      );
+
+      // Restaurant can edit or delete ONLY its own items; Admin can manage all
+      allow update, delete: if isAdmin() || (
+        isRestaurantUser() &&
+        resource.data.restaurantId == getRestaurantId()
+      );
+    }
+
+    // -------------------------------------------------------------
+    // 4. Orders Collection
+    // Customer orders with status transitions and handover tracking
+    // -------------------------------------------------------------
+    match /orders/{orderId} {
+      // Customer: Can access ONLY their own orders
+      // Restaurant: Can access ONLY orders assigned to its restaurantId
+      // Admin: Can access all orders
+      allow get, list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.customerId == request.auth.uid ||
+        (isRestaurantUser() && resource.data.restaurantId == getRestaurantId())
+      );
+
+      // Customer can create an order linked to their own customerId
+      allow create: if isSignedIn() && (
+        isAdmin() ||
+        (
+          request.resource.data.customerId == request.auth.uid &&
+          request.resource.data.status == 'placed'
+        )
+      );
+
+      // Status updates:
+      // - Customer can only cancel an unconfirmed 'placed' order
+      // - Restaurant can accept and update workflow status of its own assigned orders
+      // - Admin can update any order
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (
+          // Customer cancel action
+          resource.data.customerId == request.auth.uid &&
+          request.resource.data.customerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          request.resource.data.status in ['cancelled']
+        ) ||
+        (
+          // Restaurant acceptance & cooking status progression
+          isRestaurantUser() &&
+          resource.data.restaurantId == getRestaurantId() &&
+          request.resource.data.restaurantId == resource.data.restaurantId &&
+          request.resource.data.customerId == resource.data.customerId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'estimatedDeliveryTime',
+            'statusTimestamps'
+          ])
+        )
+      );
+
+      // Only Admin can delete orders
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------
+    // 5. Companies Collection
+    // Corporate & Factory partner campus configurations
+    // -------------------------------------------------------------
+    match /companies/{companyId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------
+    // 6. Buses Collection
+    // Commuter buses, departure bays, and handover stop schedules
+    // -------------------------------------------------------------
+    match /buses/{busId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------
+    // 7. Shifts Collection
+    // Factory and corporate shift timings and lunch intervals
+    // -------------------------------------------------------------
+    match /shifts/{shiftId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

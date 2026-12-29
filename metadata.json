@@ -1,0 +1,6 @@
+{
+  "name": "Quick Bite",
+  "description": "Mobile-first food and snacks delivery web app for factory and corporate employees, featuring Company and Bus Deliveries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
