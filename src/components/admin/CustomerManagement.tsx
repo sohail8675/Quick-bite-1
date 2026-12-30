@@ -3,8 +3,6 @@ import {
   Users,
   Search,
   Filter,
-  FileSpreadsheet,
-  Download,
   Plus,
   Eye,
   Trash2,
@@ -22,8 +20,6 @@ import {
 import { useApp } from '../../context/AppContext';
 import { EmployeeCustomer, Company, BusRoute, DeliveryType } from '../../types';
 import { CustomerDetailsModal } from './CustomerDetailsModal';
-import { ExcelImportModal } from './ExcelImportModal';
-import { exportCustomersToExcel } from '../../utils/excelUtils';
 
 export const CustomerManagement: React.FC = () => {
   const {
@@ -45,7 +41,6 @@ export const CustomerManagement: React.FC = () => {
 
   // Modals state
   const [selectedCustomerForView, setSelectedCustomerForView] = useState<EmployeeCustomer | null>(null);
-  const [showImportModal, setShowImportModal] = useState(false);
   const [showAddCustomerModal, setShowAddCustomerModal] = useState(false);
 
   // Add customer form state
@@ -117,10 +112,6 @@ export const CustomerManagement: React.FC = () => {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const handleExport = () => {
-    exportCustomersToExcel(customers, companies, routes);
-  };
-
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
       {/* Toast Banner */}
@@ -146,30 +137,12 @@ export const CustomerManagement: React.FC = () => {
               <span>Customer Management</span>
             </h2>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Manage workplace commuters, route assignments, preferences, and bulk onboarding
+              Manage workplace commuters, routes, and delivery preferences
             </p>
           </div>
 
-          {/* Action Buttons: Excel Import, Export, Add Manual */}
+          {/* Add Customer */}
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => setShowImportModal(true)}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95"
-              title="Bulk import customers from Excel"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Excel Import</span>
-            </button>
-
-            <button
-              onClick={handleExport}
-              className="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs rounded-xl flex items-center gap-1 transition-colors"
-              title="Export all customers to Excel spreadsheet"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export</span>
-            </button>
-
             <button
               onClick={() => setShowAddCustomerModal(true)}
               className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95"
@@ -399,20 +372,6 @@ export const CustomerManagement: React.FC = () => {
             updateCustomer(id, updates);
             setSelectedCustomerForView((prev) => (prev ? { ...prev, ...updates } : null));
           }}
-        />
-      )}
-
-      {/* Excel Import Modal */}
-      {showImportModal && (
-        <ExcelImportModal
-          type="customer"
-          companies={companies}
-          routes={routes}
-          existingCustomers={customers}
-          existingRestaurants={[]}
-          onClose={() => setShowImportModal(false)}
-          onImportCustomers={bulkAddCustomers}
-          onImportRestaurants={bulkAddRestaurants}
         />
       )}
 

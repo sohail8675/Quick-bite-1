@@ -50,7 +50,6 @@ export const CustomerView: React.FC = () => {
     clearCart,
     placeOrder,
     logout,
-    loginRestaurant,
     customerActiveTab,
     setCustomerActiveTab,
     inspectedRouteId,
@@ -893,15 +892,8 @@ export const CustomerView: React.FC = () => {
                                 </p>
                               </div>
                             </div>
-                            <div className="pt-1.5 border-t border-amber-200/70 flex items-center justify-between text-[10px] text-amber-800">
-                              <span>⏳ Status will update to <strong>Order Accepted</strong> with estimated arrival time</span>
-                              <button
-                                onClick={() => loginRestaurant(order.restaurantId)}
-                                className="font-bold underline text-amber-950 hover:text-amber-800 shrink-0"
-                                title="Open kitchen portal to accept (Demo)"
-                              >
-                                Accept as Kitchen (Demo)
-                              </button>
+                            <div className="pt-1.5 border-t border-amber-200/70 text-[10px] text-amber-800">
+                              ⏳ Status will update to <strong>Order Accepted</strong> with estimated arrival time
                             </div>
                           </div>
                         )}
@@ -1310,30 +1302,8 @@ export const CustomerView: React.FC = () => {
               </button>
             </div>
 
-            {/* Switch Portal & Logout */}
-            <div className="pt-2 space-y-2">
-              <div className="bg-amber-50/70 p-3 rounded-2xl border border-amber-200/80 text-[11px] text-amber-950 space-y-2">
-                <div className="font-bold flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Partner Access</span>
-                </div>
-                <div className="pt-1 space-y-2">
-                  <button
-                    onClick={() => {
-                      const demoRest = availableRestaurants[0] || restaurants[0];
-                      if (demoRest) loginRestaurant(demoRest.id, 'quick123');
-                    }}
-                    className="w-full py-1.5 px-2 bg-white hover:bg-amber-100 border border-amber-300 rounded-xl text-[10px] font-bold text-stone-800 text-center transition-colors"
-                  >
-                    Switch to Restaurant View
-                  </button>
-                  <p className="text-[10px] text-amber-900/80 leading-relaxed">
-                    Operations Head and Super Admin sign in from the Staff Sign In screen using their
-                    Staff ID and password.
-                  </p>
-                </div>
-              </div>
-
+            {/* Sign Out */}
+            <div className="pt-2">
               <button
                 onClick={logout}
                 className="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-xl transition-colors text-center"
@@ -2266,16 +2236,6 @@ export const CustomerView: React.FC = () => {
                 <span>Track Order in My Orders</span>
               </button>
 
-              <button
-                onClick={() => {
-                  const restId = paymentSuccessOrder.restaurantId;
-                  setPaymentSuccessOrder(null);
-                  loginRestaurant(restId);
-                }}
-                className="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
-              >
-                <span>Switch to Kitchen Portal to Accept Order (Demo)</span>
-              </button>
             </div>
           </div>
         </div>
