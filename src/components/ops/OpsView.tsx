@@ -1,343 +1,155 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { OrderStatus } from '../../types';
+import { OpsDataProvider, useOpsData } from './OpsDataContext';
+import { BUS_CATEGORIES } from './demoData';
+import type { BusCategory, OpsPage } from './opsTypes';
 import {
-  ClipboardList,
-  LogOut,
-  Truck,
-  CheckCircle2,
-  XCircle,
-  ChevronDown,
-  ChevronUp,
-  Search,
-  Bus,
-  MapPin,
-  Clock,
-  Store,
-  Receipt,
+  LayoutDashboard, MapPin, Bus, Truck, ClipboardList, AlertTriangle,
+  Bell, Menu, X, LogOut, Radio,
 } from 'lucide-react';
+import { LiveDashboardPage } from './pages/LiveDashboardPage';
+import { StopOrdersPage } from './pages/StopOrdersPage';
+import { BusArrivalsPage } from './pages/BusArrivalsPage';
+import { DeliveriesPage } from './pages/DeliveriesPage';
+import { ManifestsPage } from './pages/ManifestsPage';
+import { MissedDeliveriesPage } from './pages/MissedDeliveriesPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  placed: 'Placed',
-  confirmed: 'Confirmed',
-  cooking: 'Preparing',
-  out_for_delivery: 'Out for Delivery',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
+const NAV: { id: OpsPage; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'dashboard', label: 'Live Dashboard', icon: LayoutDashboard },
+  { id: 'stops', label: 'Stop-wise Orders', icon: MapPin },
+  { id: 'arrivals', label: 'Bus Arrival Monitoring', icon: Bus },
+  { id: 'deliveries', label: 'Delivery Assignments', icon: Truck },
+  { id: 'manifests', label: 'Delivery Manifests', icon: ClipboardList },
+  { id: 'missed', label: 'Missed Deliveries', icon: AlertTriangle },
+  { id: 'notifications', label: 'Notifications & Alerts', icon: Bell },
+];
+
+const TITLES: Record<OpsPage, string> = {
+  dashboard: 'Live Dashboard', stops: 'Stop-wise Orders', arrivals: 'Bus Arrival Monitoring',
+  deliveries: 'Delivery Assignments', manifests: 'Delivery Manifests', missed: 'Missed Deliveries',
+  notifications: 'Notifications & Alerts',
 };
 
-const STATUS_STYLES: Record<OrderStatus, string> = {
-  placed: 'bg-amber-100 text-amber-800',
-  confirmed: 'bg-sky-100 text-sky-800',
-  cooking: 'bg-orange-100 text-orange-800',
-  out_for_delivery: 'bg-violet-100 text-violet-800',
-  delivered: 'bg-emerald-100 text-emerald-800',
-  cancelled: 'bg-rose-100 text-rose-800',
-};
+const OpsShell: React.FC = () => {
+  const { logout, currentStaff } = useApp();
+  const { data, category, setCategory } = useOpsData();
+  const operatorName = currentStaff?.name || 'Operations Head';
+  const operatorId = currentStaff?.id || 'QB-OPS-00001';
+  const operatorInitials = operatorName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  const [page, setPage] = useState<OpsPage>('dashboard');
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const unread = data.notifications.filter((n) => !n.read).length;
 
-const NEXT_ACTION: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>> = {
-  placed: { status: 'confirmed', label: 'Confirm Order' },
-  confirmed: { status: 'cooking', label: 'Start Preparing' },
-  cooking: { status: 'out_for_delivery', label: 'Dispatch for Delivery' },
-  out_for_delivery: { status: 'delivered', label: 'Confirm Delivery' },
+  const navigate = (nextPage: string, nextFocusId?: string) => {
+    setPage(nextPage as OpsPage);
+    setFocusId(nextFocusId || null);
+    setDrawer(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const render = () => {
+    switch (page) {
+      case 'dashboard': return <LiveDashboardPage onNavigate={navigate} />;
+      case 'stops': return <StopOrdersPage onNavigate={navigate} />;
+      case 'arrivals': return <BusArrivalsPage focusJourneyId={focusId || undefined} />;
+      case 'deliveries': return <DeliveriesPage focusOrderId={focusId || undefined} />;
+      case 'manifests': return <ManifestsPage />;
+      case 'missed': return <MissedDeliveriesPage focusOrderId={focusId || undefined} />;
+      case 'notifications': return <NotificationsPage onNavigate={navigate} />;
+    }
+  };
+
+  const Sidebar = (
+    <div className="flex flex-col h-full bg-navy-900 text-slate-300">
+      <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10">
+        <div className="w-10 h-10 rounded-xl bg-brand-500 text-navy-950 flex items-center justify-center font-display font-black text-sm shadow-lg shadow-brand-500/30">QB</div>
+        <div>
+          <div className="font-display font-black text-white text-base leading-none tracking-tight">Quick Bite</div>
+          <div className="text-[10px] text-brand-400 font-semibold mt-1 tracking-wide">OPERATIONS CONSOLE</div>
+        </div>
+        <button onClick={() => setDrawer(false)} className="ml-auto lg:hidden p-1 text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">DISPATCH &amp; FULFILMENT</div>
+        <div className="space-y-0.5">
+          {NAV.map(({ id, label, icon: Icon }) => {
+            const active = page === id;
+            return (
+              <button key={id} onClick={() => navigate(id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition text-left relative ${active ? 'bg-brand-500/15 text-brand-400' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
+                {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-brand-500 rounded-r" />}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{label}</span>
+                {id === 'notifications' && unread > 0 && <span className="ml-auto px-1.5 py-0.5 rounded-full bg-brand-500 text-navy-950 text-[9px] font-black">{unread}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <div className="px-4 py-4 border-t border-white/10">
+        <div className="flex items-center gap-2 text-[10px] text-slate-400"><Radio className="w-3.5 h-3.5 text-brand-500" /> Simulated demo data · No live GPS</div>
+        <div className="text-[9px] text-slate-500 mt-1">Your Bus. Your Stop. Your Bite.</div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="admin-shell min-h-screen flex">
+      <aside className="hidden lg:block w-[248px] shrink-0 sticky top-0 h-screen">{Sidebar}</aside>
+      {drawer && <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="absolute inset-0 bg-slate-950/60" onClick={() => setDrawer(false)} />
+        <aside className="relative w-[270px] max-w-[85vw] h-full shadow-2xl z-10">{Sidebar}</aside>
+      </div>}
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 px-4 md:px-7 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => setDrawer(true)} className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"><Menu className="w-5 h-5" /></button>
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">QB Operations · Field Control</div>
+              <div className="font-display text-sm font-bold text-ink-900 truncate">{TITLES[page]}</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg overflow-x-auto">
+              {(['All', ...BUS_CATEGORIES] as ('All' | BusCategory)[]).map((c) => (
+                <button key={c} onClick={() => setCategory(c)} className={`px-2.5 py-1 rounded-md text-[10px] font-bold whitespace-nowrap transition ${category === c ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                  {c === 'All' ? 'All Services' : c.replace(' Bus', '')}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => navigate('notifications')} className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100" title="Notifications">
+              <Bell className="w-4 h-4" />
+              {unread > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-brand-500" />}
+            </button>
+            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+              <div className="w-8 h-8 rounded-full bg-navy-900 text-white flex items-center justify-center text-[11px] font-bold">{operatorInitials}</div>
+              <div className="leading-tight">
+                <div className="text-xs font-bold text-ink-900">{operatorName}</div>
+                <div className="text-[10px] text-slate-400">{currentStaff?.title || 'Operations Head'} · {operatorId}</div>
+              </div>
+            </div>
+            <button onClick={logout} className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition" title="Switch demo role">
+              <LogOut className="w-3.5 h-3.5" /><span className="hidden sm:inline">Switch Role</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 md:p-7 max-w-[1600px] w-full mx-auto">{render()}</main>
+      </div>
+    </div>
+  );
 };
 
 export const OpsView: React.FC = () => {
-  const { orders, routes, restaurants, customers, currentStaff, logout, updateOrderStatus } = useApp();
-  const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
-  const [search, setSearch] = useState('');
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
-  const [remark, setRemark] = useState('');
-  const [actionError, setActionError] = useState('');
-
-  const actor = currentStaff
-    ? { id: currentStaff.id, name: currentStaff.name }
-    : { id: 'QB-OPS-00001', name: 'Operations Head' };
-
-  const counts = useMemo(() => {
-    return orders.reduce(
-      (acc, o) => {
-        acc.total++;
-        acc[o.status] = (acc[o.status] || 0) + 1;
-        return acc;
-      },
-      { total: 0 } as Record<'total' | OrderStatus, number>
-    );
-  }, [orders]);
-
-  const filteredOrders = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return orders
-      .filter((o) => statusFilter === 'ALL' || o.status === statusFilter)
-      .filter(
-        (o) =>
-          !q ||
-          o.id.toLowerCase().includes(q) ||
-          o.customerName.toLowerCase().includes(q) ||
-          o.customerEmpId.toLowerCase().includes(q) ||
-          (o.busNumber || '').toLowerCase().includes(q) ||
-          o.restaurantName.toLowerCase().includes(q)
-      )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [orders, statusFilter, search]);
-
-  const handleStatus = (orderId: string, next: OrderStatus) => {
-    setActionError('');
-    updateOrderStatus(orderId, next, actor, remark);
-    setRemark('');
-  };
-
+  const { currentStaff } = useApp();
   return (
-    <div className="flex-1 flex flex-col bg-stone-50 min-h-full">
-      {/* Header */}
-      <header className="bg-stone-900 text-white px-4 pt-4 pb-5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
-              <ClipboardList className="w-3.5 h-3.5" />
-              Quick Bite · Field Operations
-            </div>
-            <h1 className="font-display text-xl font-black mt-0.5">Operations Head</h1>
-            <p className="text-[11px] text-stone-400 mt-0.5">
-              Your Bus. Your Stop. Your Bite. · {actor.id}
-            </p>
-          </div>
-          <button
-            onClick={logout}
-            className="h-8 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-stone-200 flex items-center gap-1.5 text-xs font-semibold transition-colors"
-            title="Switch role"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Switch</span>
-          </button>
-        </div>
-      </header>
-
-      {/* KPI tiles */}
-      <div className="px-4 pt-3 grid grid-cols-4 gap-2">
-        {[
-          { label: 'Total', value: counts.total, tone: 'text-stone-900' },
-          { label: 'Placed', value: counts.placed || 0, tone: 'text-amber-700' },
-          { label: 'Preparing', value: counts.cooking || 0, tone: 'text-orange-700' },
-          { label: 'In Transit', value: counts.out_for_delivery || 0, tone: 'text-violet-700' },
-          { label: 'Confirmed', value: counts.confirmed || 0, tone: 'text-sky-700' },
-          { label: 'Delivered', value: counts.delivered || 0, tone: 'text-emerald-700' },
-          { label: 'Cancelled', value: counts.cancelled || 0, tone: 'text-rose-700' },
-          {
-            label: 'Live Queue',
-            value:
-              (counts.placed || 0) +
-              (counts.confirmed || 0) +
-              (counts.cooking || 0) +
-              (counts.out_for_delivery || 0),
-            tone: 'text-stone-900',
-          },
-        ].map((tile) => (
-          <div key={tile.label} className="bg-white rounded-xl border border-stone-200 p-2.5">
-            <div className={`font-display text-lg font-black leading-none ${tile.tone}`}>{tile.value}</div>
-            <div className="text-[9px] text-stone-500 font-semibold mt-1">{tile.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Optional operational remark applied to the next status change */}
-      <div className="px-4 pt-3">
-        <input
-          value={remark}
-          onChange={(e) => setRemark(e.target.value)}
-          placeholder="Optional remark for next status change (logged with your ID)"
-          className="w-full h-9 px-3 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-stone-400"
-        />
-        {actionError && <p className="text-[10px] text-rose-600 mt-1">{actionError}</p>}
-      </div>
-
-      {/* Filters */}
-      <div className="px-4 pt-3 flex gap-2">
-        <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order, customer, bus..."
-            className="w-full h-9 pl-8 pr-3 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-stone-400"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | OrderStatus)}
-          className="h-9 px-2 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:outline-none"
-        >
-          <option value="ALL">All</option>
-          {(Object.keys(STATUS_LABELS) as OrderStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Order queue */}
-      <section className="px-4 pt-4 pb-6 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-stone-800 uppercase tracking-wide">Stop-wise Order Queue</h2>
-          <span className="text-[10px] text-stone-500">{filteredOrders.length} orders</span>
-        </div>
-
-        {filteredOrders.length === 0 && (
-          <div className="bg-white border border-stone-200 rounded-xl p-6 text-center">
-            <Truck className="w-7 h-7 text-stone-300 mx-auto mb-2" />
-            <p className="text-xs text-stone-500">No orders match the current filter.</p>
-          </div>
-        )}
-
-        {filteredOrders.map((order) => {
-          const next = NEXT_ACTION[order.status];
-          const expanded = expandedOrderId === order.id;
-          return (
-            <div key={order.id} className="bg-white border border-stone-200 rounded-xl p-3 shadow-2xs">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-mono font-bold text-stone-500">{order.id}</div>
-                  <div className="text-xs font-bold text-stone-900 truncate">
-                    {order.customerName} <span className="text-stone-400 font-normal">({order.customerEmpId})</span>
-                  </div>
-                </div>
-                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${STATUS_STYLES[order.status]}`}>
-                  {STATUS_LABELS[order.status]}
-                </span>
-              </div>
-
-              <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] text-stone-600">
-                <div className="flex items-center gap-1 truncate">
-                  <Store className="w-3 h-3 text-stone-400 shrink-0" />
-                  <span className="truncate">{order.restaurantName}</span>
-                </div>
-                <div className="flex items-center gap-1 justify-end font-bold text-stone-900">
-                  <Receipt className="w-3 h-3 text-stone-400" />₹{order.totalAmount}
-                </div>
-                {order.deliveryType === 'BUS_DELIVERY' ? (
-                  <>
-                    <div className="flex items-center gap-1 truncate">
-                      <Bus className="w-3 h-3 text-stone-400 shrink-0" />
-                      <span className="truncate">{order.busNumber || 'Bus'} · {order.stopName || 'Stop'}</span>
-                    </div>
-                    <div className="flex items-center gap-1 justify-end truncate">
-                      <Clock className="w-3 h-3 text-stone-400 shrink-0" />
-                      <span className="truncate">{order.estimatedMinutes ? `~${order.estimatedMinutes} min` : 'Bus route'}</span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="col-span-2 flex items-center gap-1 truncate">
-                    <MapPin className="w-3 h-3 text-stone-400 shrink-0" />
-                    <span className="truncate">Company Delivery · {order.deliveryLocationNote}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {next && (
-                  <button
-                    onClick={() => handleStatus(order.id, next.status)}
-                    className="h-8 px-3 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[10px] font-bold flex items-center gap-1 transition-colors"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    {next.label}
-                  </button>
-                )}
-                {order.status !== 'delivered' && order.status !== 'cancelled' && (
-                  <button
-                    onClick={() => handleStatus(order.id, 'cancelled')}
-                    className="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-bold flex items-center gap-1 transition-colors"
-                  >
-                    <XCircle className="w-3.5 h-3.5" />
-                    Cancel
-                  </button>
-                )}
-                <button
-                  onClick={() => setExpandedOrderId(expanded ? null : order.id)}
-                  className="h-8 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-bold flex items-center gap-1 ml-auto transition-colors"
-                >
-                  Details
-                  {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-
-              {expanded && (
-                <div className="mt-3 pt-3 border-t border-stone-100 space-y-2 text-[10px] text-stone-600">
-                  <div className="grid grid-cols-2 gap-1">
-                    <span>Payment: <strong className="text-stone-800">{order.paymentMethod || 'N/A'}</strong></span>
-                    <span>Status: <strong className="text-stone-800">{order.paymentStatus || '—'}</strong></span>
-                    <span>Handover code: <strong className="text-stone-800">{order.handoverCode}</strong></span>
-                    <span>Items: <strong className="text-stone-800">{order.items.reduce((n, i) => n + i.quantity, 0)}</strong></span>
-                  </div>
-                  <div>
-                    <div className="font-bold text-stone-800 mb-1">Items</div>
-                    {order.items.map((i) => (
-                      <div key={i.menuItemId} className="flex justify-between">
-                        <span>{i.quantity} × {i.name}</span>
-                        <span>₹{i.price * i.quantity}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div>
-                    <div className="font-bold text-stone-800 mb-1">Status audit trail</div>
-                    {(order.auditTrail || []).length === 0 ? (
-                      <p className="text-stone-400">No logged status changes yet.</p>
-                    ) : (
-                      <div className="space-y-1">
-                        {order.auditTrail!.map((entry, idx) => (
-                          <div key={idx} className="bg-stone-50 rounded-lg px-2 py-1">
-                            <strong className="text-stone-800">{STATUS_LABELS[entry.status]}</strong> ·{' '}
-                            {entry.actorName} ({entry.actorId}) ·{' '}
-                            {new Date(entry.timestamp).toLocaleString()}
-                            {entry.remark && <div className="text-stone-500">Remark: {entry.remark}</div>}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Read-only fleet overview */}
-      <section className="px-4 pb-8">
-        <h2 className="text-xs font-bold text-stone-800 uppercase tracking-wide mb-2">
-          Routes &amp; Stop Coverage <span className="font-normal normal-case text-stone-400">(read-only)</span>
-        </h2>
-        <div className="space-y-2">
-          {routes.map((route) => (
-            <div key={route.id} className="bg-white border border-stone-200 rounded-xl p-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-bold text-stone-900">{route.name}</div>
-                <span className="text-[10px] font-mono text-stone-400">{route.id}</span>
-              </div>
-              <div className="text-[10px] text-stone-500 mt-0.5">
-                {route.busNumber} · Departs {route.departureTime} · {route.stops.length} stops
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {route.stops.map((stop) => {
-                  const shopCount = restaurants.filter((r) => r.stopId === stop.id).length;
-                  return (
-                    <span
-                      key={stop.id}
-                      className="px-2 py-0.5 rounded-lg bg-stone-100 text-stone-700 text-[9px] font-semibold"
-                    >
-                      {stop.stopOrder}. {stop.name} · {shopCount} shop{shopCount === 1 ? '' : 's'}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <p className="text-[10px] text-stone-400 text-center pt-1">
-            {customers.length} registered customers · {restaurants.length} kitchens · Read-only fleet view
-          </p>
-        </div>
-      </section>
-    </div>
+    <OpsDataProvider actor={{ id: currentStaff?.id || 'QB-OPS-00001', name: currentStaff?.name || 'Operations Head' }}>
+      <OpsShell />
+    </OpsDataProvider>
   );
 };

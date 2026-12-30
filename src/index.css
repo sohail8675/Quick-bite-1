@@ -161,3 +161,52 @@
   background: rgba(168, 155, 140, 0.35);
   border-radius: 9999px;
 }
+
+/* Printable delivery manifests: keep the open dialog, hide the console chrome. */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .admin-shell > aside,
+  .admin-shell > div > header,
+  .admin-shell button,
+  .toast-stack,
+  .no-print {
+    display: none !important;
+  }
+  .admin-shell main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .admin-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  body.print-modal-open .admin-shell main > div > *:not(.print-backdrop) {
+    display: none !important;
+  }
+  body.print-modal-open .print-backdrop {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+  }
+  body.print-modal-open .print-modal {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body.print-modal-open .print-modal-body,
+  body.print-modal-open .print-modal .overflow-x-auto {
+    overflow: visible !important;
+  }
+  body.print-modal-open .print-modal table {
+    min-width: 0 !important;
+    font-size: 9px !important;
+  }
+}
