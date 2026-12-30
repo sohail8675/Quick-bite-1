@@ -12,6 +12,7 @@ import {
   OrderItem,
   MenuItem,
 } from '../types';
+import { ASSETS } from '../utils/assets';
 import {
   INITIAL_COMPANIES,
   INITIAL_ROUTES,
@@ -685,8 +686,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const defaultImage =
       data.cuisine.toLowerCase().includes('snack') || data.cuisine.toLowerCase().includes('chai')
-        ? '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg'
-        : '/src/assets/images/quickbite_hero_snack_1790144235102.jpg';
+        ? ASSETS.snacksTea
+        : ASSETS.heroSnack;
 
     const newRestaurant: Restaurant = {
       id: generatedId,
@@ -711,7 +712,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           category: 'Lunch Meals',
           isVeg: true,
           available: true,
-          image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+          image: ASSETS.heroSnack,
           prepTimeMinutes: 12,
         },
         {
@@ -722,7 +723,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           category: 'Quick Snacks',
           isVeg: true,
           available: true,
-          image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+          image: ASSETS.snacksTea,
           prepTimeMinutes: 8,
         },
       ],
@@ -895,8 +896,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const defaultImage =
           nr.cuisine.toLowerCase().includes('snack') || nr.cuisine.toLowerCase().includes('chai')
-            ? '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg'
-            : '/src/assets/images/quickbite_hero_snack_1790144235102.jpg';
+            ? ASSETS.snacksTea
+            : ASSETS.heroSnack;
 
         const defaultMenu: MenuItem[] = nr.menu && nr.menu.length > 0 ? nr.menu : [
           {
@@ -907,7 +908,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             category: 'Lunch Meals',
             isVeg: true,
             available: true,
-            image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+            image: ASSETS.heroSnack,
             prepTimeMinutes: 10,
           },
           {
@@ -918,7 +919,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             category: 'Quick Snacks',
             isVeg: true,
             available: true,
-            image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+            image: ASSETS.snacksTea,
             prepTimeMinutes: 7,
           },
         ];
