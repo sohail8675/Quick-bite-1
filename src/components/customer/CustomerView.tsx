@@ -50,7 +50,6 @@ export const CustomerView: React.FC = () => {
     clearCart,
     placeOrder,
     logout,
-    loginAdmin,
     loginRestaurant,
     customerActiveTab,
     setCustomerActiveTab,
@@ -1316,24 +1315,22 @@ export const CustomerView: React.FC = () => {
               <div className="bg-amber-50/70 p-3 rounded-2xl border border-amber-200/80 text-[11px] text-amber-950 space-y-2">
                 <div className="font-bold flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Quick Partner &amp; Admin Access</span>
+                  <span>Partner Access</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="pt-1 space-y-2">
                   <button
                     onClick={() => {
                       const demoRest = availableRestaurants[0] || restaurants[0];
                       if (demoRest) loginRestaurant(demoRest.id, 'quick123');
                     }}
-                    className="py-1.5 px-2 bg-white hover:bg-amber-100 border border-amber-300 rounded-xl text-[10px] font-bold text-stone-800 text-center transition-colors"
+                    className="w-full py-1.5 px-2 bg-white hover:bg-amber-100 border border-amber-300 rounded-xl text-[10px] font-bold text-stone-800 text-center transition-colors"
                   >
                     Switch to Restaurant View
                   </button>
-                  <button
-                    onClick={() => loginAdmin()}
-                    className="py-1.5 px-2 bg-white hover:bg-amber-100 border border-amber-300 rounded-xl text-[10px] font-bold text-stone-800 text-center transition-colors"
-                  >
-                    Switch to Admin Panel
-                  </button>
+                  <p className="text-[10px] text-amber-900/80 leading-relaxed">
+                    Operations Head and Super Admin sign in from the Staff Sign In screen using their
+                    Staff ID and password.
+                  </p>
                 </div>
               </div>
 

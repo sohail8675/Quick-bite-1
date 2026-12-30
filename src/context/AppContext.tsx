@@ -11,6 +11,7 @@ import {
   Order,
   OrderItem,
   MenuItem,
+  OrderAuditEntry,
 } from '../types';
 import { ASSETS } from '../utils/assets';
 import {
@@ -28,6 +29,13 @@ import {
   syncUserProfileToFirestore,
 } from '../firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  clearStaffSession,
+  createStaffSession,
+  getStaffSession,
+  verifyStaffCredentials,
+  type StaffSession,
+} from '../utils/staffAuth';
 
 interface CartState {
   restaurantId: string | null;
@@ -39,7 +47,9 @@ interface AppContextType {
   currentUserRole: UserRole | null;
   currentCustomer: EmployeeCustomer | null;
   currentRestaurant: Restaurant | null;
+  currentStaff: StaffSession | null;
   isAdmin: boolean;
+  isOps: boolean;
   firebaseUser: FirebaseUser | null;
   firebaseUid: string | null;
 
@@ -85,7 +95,7 @@ interface AppContextType {
   loginRestaurant: (id: string, pass?: string) => boolean;
   switchRestaurant: (restaurantId: string) => void;
   createDemoOrderForRestaurant: (restaurantId: string, deliveryType?: DeliveryType) => Order;
-  loginAdmin: () => void;
+  loginStaff: (id: string, password: string) => Promise<boolean>;
   logout: () => void;
 
   // Admin Actions (The Control Center)
@@ -148,7 +158,12 @@ interface AppContextType {
   bulkAddRestaurants: (newRestaurants: Restaurant[]) => { addedCount: number; duplicateCount: number; skippedIds: string[] };
 
   // Restaurant Actions
-  updateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
+  updateOrderStatus: (
+    orderId: string,
+    newStatus: OrderStatus,
+    actor?: { id: string; name: string },
+    remark?: string
+  ) => void;
   toggleMenuItemAvailability: (restaurantId: string, menuItemId: string) => void;
   addMenuItem: (restaurantId: string, item: Omit<MenuItem, 'id'>) => MenuItem;
   updateMenuItem: (restaurantId: string, menuItemId: string, updates: Partial<MenuItem>) => void;
@@ -211,10 +226,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   // Current session
+  // Staff roles (ops/admin) are never restored from localStorage; they require
+  // a validated, short-lived tab session created after credential verification.
   const [currentUserRole, setCurrentUserRole] = useState<UserRole | null>(() => {
     const saved = localStorage.getItem('qb_role');
-    return (saved as UserRole) || null;
+    if (saved === 'customer' || saved === 'restaurant') return saved;
+    if (saved === 'admin' || saved === 'ops') localStorage.removeItem('qb_role');
+    return null;
   });
+
+  const [currentStaff, setCurrentStaff] = useState<StaffSession | null>(null);
+
+  // Restore a valid staff session when the tab is refreshed
+  useEffect(() => {
+    let active = true;
+    getStaffSession().then((session) => {
+      if (!active || !session) return;
+      setCurrentStaff(session);
+      setCurrentUserRole(session.role);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [currentCustomerId, setCurrentCustomerId] = useState<string | null>(() => {
     return localStorage.getItem('qb_customer_id') || 'EMP-9021'; // default to Vikram Sethi (Channel Play Company)
@@ -282,7 +316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [orders]);
 
   useEffect(() => {
-    if (currentUserRole) {
+    if (currentUserRole === 'customer' || currentUserRole === 'restaurant') {
       localStorage.setItem('qb_role', currentUserRole);
     } else {
       localStorage.removeItem('qb_role');
@@ -310,7 +344,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const currentRestaurant =
     restaurants.find((r) => r.id === currentRestaurantId) ||
     (restaurants.length > 0 ? restaurants[0] : null);
-  const isAdmin = currentUserRole === 'admin';
+  const isAdmin = currentUserRole === 'admin' && currentStaff?.role === 'admin';
+  const isOps = currentUserRole === 'ops' && currentStaff?.role === 'ops';
 
   // --- Auth Handlers ---
   const connectFirebaseUidToCustomer = async (empId: string, uid: string, phone?: string): Promise<void> => {
@@ -478,11 +513,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const loginAdmin = () => {
-    setCurrentUserRole('admin');
+  const loginStaff = async (id: string, password: string): Promise<boolean> => {
+    const account = await verifyStaffCredentials(id, password);
+    if (!account) return false;
+    const session = await createStaffSession(account);
+    setCurrentStaff(session);
+    setCurrentUserRole(session.role);
+    return true;
   };
 
   const logout = () => {
+    clearStaffSession();
+    setCurrentStaff(null);
     setCurrentUserRole(null);
     setCurrentCustomerId(null);
     setCurrentRestaurantId(null);
@@ -1101,7 +1143,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // --- Restaurant operations ---
-  const updateOrderStatus = (orderId: string, newStatus: OrderStatus) => {
+  const updateOrderStatus = (
+    orderId: string,
+    newStatus: OrderStatus,
+    actor?: { id: string; name: string },
+    remark?: string
+  ) => {
     const now = new Date();
     const timeString = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -1128,6 +1175,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           }
 
+          const auditEntry: OrderAuditEntry = {
+            status: newStatus,
+            timestamp: now.toISOString(),
+            actorId: actor?.id || 'SYSTEM',
+            actorName: actor?.name || 'System',
+            ...(remark?.trim() ? { remark: remark.trim() } : {}),
+          };
+
           return {
             ...order,
             status: newStatus,
@@ -1136,6 +1191,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...order.statusTimestamps,
               [newStatus]: timeString,
             },
+            auditTrail: [...(order.auditTrail || []), auditEntry],
           };
         }
         return order;
@@ -1313,7 +1369,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         currentUserRole,
         currentCustomer,
         currentRestaurant,
+        currentStaff,
         isAdmin,
+        isOps,
         firebaseUser,
         firebaseUid: firebaseUser?.uid || null,
         companies,
@@ -1336,7 +1394,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loginRestaurant,
         switchRestaurant,
         createDemoOrderForRestaurant,
-        loginAdmin,
+        loginStaff,
         logout,
         addCompany,
         updateCompany,
