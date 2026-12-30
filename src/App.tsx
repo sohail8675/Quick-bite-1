@@ -10,11 +10,13 @@ import { OpsView } from './components/ops/OpsView';
 const AppContent: React.FC = () => {
   const { currentUserRole, isAdmin, isOps } = useApp();
 
+  // Super Admin is a desktop-first SaaS control center with its own full-screen layout.
+  if (isAdmin) return <AdminView />;
+
   return (
     <MobileShell>
       {!currentUserRole && <LoginScreen />}
       {currentUserRole === 'customer' && <CustomerView />}
-      {isAdmin && <AdminView />}
       {currentUserRole === 'restaurant' && <RestaurantView />}
       {isOps && <OpsView />}
       {/* Fail closed if a staff role is present without a valid staff session */}

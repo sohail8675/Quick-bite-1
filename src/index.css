@@ -24,8 +24,44 @@
   --color-amber-800: #83440f;
   --color-amber-900: #6a3710;
 
+  --color-navy-950: #081529;
+  --color-navy-900: #0e2140;
+  --color-navy-800: #173056;
+  --color-navy-700: #22416f;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-ink-900: #0f172a;
+  --color-ink-600: #475569;
+  --color-ink-400: #94a3b8;
+  --color-canvas: #f5f7fb;
+
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Cabinet Grotesk', 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Super Admin panel overrides (desktop-first SaaS theme) */
+.admin-shell {
+  background: var(--color-canvas);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+}
+
+.admin-shell .admin-card {
+  background: #ffffff;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -20px rgba(15, 23, 42, 0.25);
+}
+
+.admin-shell input,
+.admin-shell select,
+.admin-shell textarea {
+  font-family: var(--font-sans);
 }
 
 @layer base {
