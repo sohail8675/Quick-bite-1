@@ -4,7 +4,6 @@ import { OrderStatus } from '../../types';
 import {
   ClipboardList,
   LogOut,
-  ShieldAlert,
   Truck,
   CheckCircle2,
   XCircle,
@@ -91,7 +90,7 @@ export const OpsView: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col bg-stone-50 min-h-full">
       {/* Header */}
-      <header className="bg-stone-900 text-white px-4 pt-4 pb-4">
+      <header className="bg-stone-900 text-white px-4 pt-4 pb-5">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
@@ -100,30 +99,19 @@ export const OpsView: React.FC = () => {
             </div>
             <h1 className="font-display text-xl font-black mt-0.5">Operations Head</h1>
             <p className="text-[11px] text-stone-400 mt-0.5">
-              {actor.id} · {actor.name}
+              Your Bus. Your Stop. Your Bite. · {actor.id}
             </p>
           </div>
           <button
             onClick={logout}
-            className="h-8 px-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 flex items-center gap-1.5 text-xs font-semibold transition-colors"
-            title="Sign out"
+            className="h-8 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-stone-200 flex items-center gap-1.5 text-xs font-semibold transition-colors"
+            title="Switch role"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign out</span>
+            <span>Switch</span>
           </button>
         </div>
       </header>
-
-      {/* Honest security notice */}
-      <div className="px-4 pt-3">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 flex items-start gap-2">
-          <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <p className="text-[10px] text-amber-900 leading-relaxed">
-            <strong>Demo mode:</strong> staff sign-in is ID-only and data is stored locally in this
-            browser. Anyone with the link can open this panel — not secure for real data.
-          </p>
-        </div>
-      </div>
 
       {/* KPI tiles */}
       <div className="px-4 pt-3 grid grid-cols-4 gap-2">

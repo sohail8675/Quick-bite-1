@@ -11,7 +11,6 @@ import {
   MapPin,
   Utensils,
   LogOut,
-  Sparkles,
   ToggleLeft,
   ToggleRight,
   Send,
@@ -70,7 +69,6 @@ export const RestaurantView: React.FC = () => {
     routes,
     orders,
     switchRestaurant,
-    createDemoOrderForRestaurant,
     updateOrderStatus,
     toggleMenuItemAvailability,
     addMenuItem,
@@ -431,7 +429,7 @@ export const RestaurantView: React.FC = () => {
         {/* ===================== TAB 1: LIVE ORDERS ===================== */}
         {restaurantTab === 'orders' && (
           <div className="space-y-3.5 animate-in fade-in duration-150">
-            {/* Filter buttons & Test Order Simulation */}
+            {/* Order filters */}
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setOrderFilter('all')}
@@ -465,30 +463,6 @@ export const RestaurantView: React.FC = () => {
                 <Clock className="w-3 h-3" />
                 <span>Lunch Break</span>
               </button>
-            </div>
-
-            {/* Quick Simulate Order Bar */}
-            <div className="flex items-center justify-between bg-orange-50/70 border border-orange-200/80 rounded-xl px-3 py-1.5 text-[11px]">
-              <span className="font-semibold text-orange-950 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-orange-600" />
-                <span>Live Kitchen Testing:</span>
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => createDemoOrderForRestaurant(activeRestaurant.id, 'BUS_DELIVERY')}
-                  className="px-2 py-0.5 bg-orange-600 hover:bg-orange-700 text-white text-[10px] font-bold rounded-lg shadow-2xs transition-colors"
-                  title="Generate incoming Bus Handover order"
-                >
-                  + Test Bus Order
-                </button>
-                <button
-                  onClick={() => createDemoOrderForRestaurant(activeRestaurant.id, 'COMPANY_DELIVERY')}
-                  className="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold rounded-lg shadow-2xs transition-colors"
-                  title="Generate incoming Company Lunch order"
-                >
-                  + Test Lunch Order
-                </button>
-              </div>
             </div>
 
             {/* Urgent Loud Alert Sound & Registered Phone Notification Banner */}
@@ -592,22 +566,6 @@ export const RestaurantView: React.FC = () => {
                   <p className="text-[11px] text-stone-500 mt-0.5 max-w-xs mx-auto">
                     Orders placed by employees for {activeRestaurant.name} will appear here live with handover countdowns.
                   </p>
-                </div>
-                <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2">
-                  <button
-                    onClick={() => createDemoOrderForRestaurant(activeRestaurant.id, 'BUS_DELIVERY')}
-                    className="w-full sm:w-auto px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-95"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>+ Simulate Bus Handover Order</span>
-                  </button>
-                  <button
-                    onClick={() => createDemoOrderForRestaurant(activeRestaurant.id, 'COMPANY_DELIVERY')}
-                    className="w-full sm:w-auto px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-95"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>+ Simulate Lunch Break Order</span>
-                  </button>
                 </div>
               </div>
             ) : (

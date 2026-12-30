@@ -3,8 +3,6 @@ import {
   Store,
   Search,
   Filter,
-  FileSpreadsheet,
-  Download,
   Plus,
   Eye,
   Trash2,
@@ -26,8 +24,6 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Restaurant, Company, BusRoute } from '../../types';
 import { RestaurantDetailsModal } from './RestaurantDetailsModal';
-import { ExcelImportModal } from './ExcelImportModal';
-import { exportRestaurantsToExcel } from '../../utils/excelUtils';
 
 export const RestaurantManagement: React.FC = () => {
   const {
@@ -51,7 +47,6 @@ export const RestaurantManagement: React.FC = () => {
 
   // Modals state
   const [selectedRestaurantForView, setSelectedRestaurantForView] = useState<Restaurant | null>(null);
-  const [showImportModal, setShowImportModal] = useState(false);
   const [showOnboardModal, setShowOnboardModal] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -157,10 +152,6 @@ export const RestaurantManagement: React.FC = () => {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const handleExport = () => {
-    exportRestaurantsToExcel(restaurants, companies, routes);
-  };
-
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
       {/* Toast Banner */}
@@ -186,30 +177,12 @@ export const RestaurantManagement: React.FC = () => {
               <span>Restaurant &amp; Kitchen Management</span>
             </h2>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Manage food partner onboardings, route stops, login credentials, and bulk catalog sync
+              Manage kitchen partners, mapped stops, and menus
             </p>
           </div>
 
-          {/* Action Buttons: Excel Import, Export, Onboard Manual */}
+          {/* Onboard Kitchen */}
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => setShowImportModal(true)}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95"
-              title="Bulk import kitchens from Excel"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Excel Import</span>
-            </button>
-
-            <button
-              onClick={handleExport}
-              className="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs rounded-xl flex items-center gap-1 transition-colors"
-              title="Export all restaurants to Excel spreadsheet"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export</span>
-            </button>
-
             <button
               onClick={() => setShowOnboardModal(true)}
               className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95"
@@ -467,20 +440,6 @@ export const RestaurantManagement: React.FC = () => {
             setSelectedRestaurantForView((prev) => (prev ? { ...prev, ...updates } : null));
           }}
           onToggleMenuItem={toggleMenuItemAvailability}
-        />
-      )}
-
-      {/* Excel Import Modal */}
-      {showImportModal && (
-        <ExcelImportModal
-          type="restaurant"
-          companies={companies}
-          routes={routes}
-          existingCustomers={[]}
-          existingRestaurants={restaurants}
-          onClose={() => setShowImportModal(false)}
-          onImportCustomers={bulkAddCustomers}
-          onImportRestaurants={bulkAddRestaurants}
         />
       )}
 
