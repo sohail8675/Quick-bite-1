@@ -1,38 +1,34 @@
-# Quick Bite — Staff Login & Security Notes
+# Quick Bite — Staff Access & Security Notes
 
-## Two staff accounts
+## Two staff accounts (ID-only demo access)
 
-| Role | Staff ID | Demo password | Access |
-| --- | --- | --- | --- |
-| Operations Head | `QB-OPS-00001` | `demo123` | Operations dashboard, order queue & status updates, read-only routes/stops |
-| Super Admin | `QB-ADMIN-0001` | `admin123` | Full Admin Control Center |
+| Role | Staff ID | Access |
+| --- | --- | --- |
+| Operations Head | `QB-OPS-00001` | Operations dashboard, order queue & status updates, read-only routes/stops |
+| Super Admin | `QB-ADMIN-0001` | Full Admin Control Center |
 
-Sign in via **Ops** or **Admin** on the login screen → **Staff Sign In** modal → enter Staff ID and password.
+On the login screen, tap **Ops** or **Admin** to enter directly, or **Staff Sign In** to pick a role / type a Staff ID. No password is required.
 
-## Security measures applied in this frontend
+## Current behaviour
 
-- **No plaintext passwords in source or browser storage.** Staff passwords are verified with salted PBKDF2-SHA256 (120,000 iterations) using Web Crypto (`crypto.subtle`), plus constant-time hash comparison.
-- **No persistent privileged sessions.** Staff role is no longer saved to `localStorage`; a short-lived (12-hour) signed session lives in `sessionStorage` and is cleared when the tab closes.
-- **Locked-down bypasses.** The previous one-click "Demo Admin" buttons in the header, customer profile, kitchen portal, and login modal were removed; admin/ops screens require credential verification.
-- **Failed-attempt throttling.** Five wrong attempts trigger a 30-second cooldown.
-- **HTTPS required for staff sign-in.** Web Crypto is unavailable on insecure origins.
-- **Audit trail.** Every status change made from the Operations Head screen records the timestamp, actor ID/name, and optional remark on the order (`auditTrail`).
+- Staff role is kept in a short-lived (12-hour) `sessionStorage` session and cleared when the tab closes, rather than stored permanently in `localStorage`.
+- Admin/ops screens are gated behind a validated staff session, and the old one-click "Demo Admin" bypasses were removed.
+- Every status change from the Operations Head screen records timestamp, actor ID/name, and optional remark in the order's `auditTrail`.
 
-## Important honesty: client-side only is NOT secure authentication
+## Important honesty: there is NO authentication right now
 
-This project is a static GitHub Pages site with LocalStorage persistence and no backend. That means:
+Because passwords were removed at the owner's request and this is a **static GitHub Pages site with no backend**:
 
-1. Anyone can inspect the bundled JavaScript, read the PBKDF2 hashes, and brute-force weak demo passwords offline.
-2. Anyone can edit `localStorage` data or bypass client-side role checks using browser developer tools.
-3. Customer phone OTP, restaurant passwords, UPI/online payments, and notifications are demo/simulated unless real services are configured.
+1. **Anyone who opens the site can enter the Operations Head or Super Admin panel** with one tap. Staff IDs are identifiers, not secrets.
+2. All app data lives in browser `localStorage` and can be edited or cleared by anyone using developer tools.
+3. Role checks run only in the browser and can be bypassed.
+4. Customer phone OTP, restaurant passwords, UPI/online payments, and notifications are demo/simulated unless real services are configured.
 
-**Do not use these demo logins or LocalStorage data to protect real money, real personal data, or production operations.**
+**Do not use this build to protect real money, real customer records, or production operations.**
 
-For real security you need a backend:
-- Server-side authentication (e.g. Firebase Auth with custom claims, or a backend with password hashing such as Argon2id/bcrypt) and server-enforced role checks on every API call.
-- Server-side data persistence (Firestore/Postgres) with per-role access rules, not shared `localStorage`.
-- Rate limiting and audit logging on the server, HTTPS everywhere, and secrets stored only in server environment variables / GitHub Actions secrets.
+## To make staff access genuinely secure
 
-## Changing the demo passwords
-
-Generate a new salt + PBKDF2-SHA256 hash pair with `node scripts/hash-staff-password.mjs "your-new-password"` and replace the matching account's `salt` and `hash` in `src/utils/staffAuth.ts`, then rebuild and deploy.
+A backend is required:
+- Server-side authentication (Firebase Auth with custom claims, or a backend using Argon2id/bcrypt password hashing) with server-enforced role checks on every API call.
+- Server-side data storage (Firestore/Postgres) with per-role access rules instead of shared `localStorage`.
+- Server-side rate limiting and audit logging, HTTPS everywhere, and secrets stored only on the server / in GitHub Actions secrets.

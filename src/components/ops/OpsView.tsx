@@ -119,8 +119,8 @@ export const OpsView: React.FC = () => {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
           <p className="text-[10px] text-amber-900 leading-relaxed">
-            <strong>Demo mode:</strong> data is stored locally in this browser and role checks run
-            only on the client. This is not secure authentication for real customer data.
+            <strong>Demo mode:</strong> staff sign-in is ID-only and data is stored locally in this
+            browser. Anyone with the link can open this panel — not secure for real data.
           </p>
         </div>
       </div>
