@@ -1,4 +1,4 @@
-import { Company, BusRoute, Restaurant, EmployeeCustomer, Order } from '../types';
+import { Company, BusRoute, BusServiceType, Restaurant, EmployeeCustomer, Order } from '../types';
 import { ASSETS } from '../utils/assets';
 
 export const INITIAL_COMPANIES: Company[] = [
@@ -52,7 +52,7 @@ export const INITIAL_COMPANIES: Company[] = [
   },
 ];
 
-export const INITIAL_ROUTES: BusRoute[] = [
+const BASE_INITIAL_ROUTES: BusRoute[] = [
   // Channel Play Company - Bus 1
   {
     id: 'route-cp-1',
@@ -344,6 +344,65 @@ export const INITIAL_ROUTES: BusRoute[] = [
     ],
   },
 ];
+
+// Keep the original route IDs for existing admin and restaurant workflows, while
+// giving each company a complete set of customer-facing transport services.
+const SERVICE_SEQUENCE: BusServiceType[] = ['LOCAL', 'COLLEGE', 'RTC', 'COMPANY'];
+const BUS_SERVICE_META_NAME: Record<BusServiceType, string> = {
+  LOCAL: 'Local',
+  COLLEGE: 'College',
+  RTC: 'RTC',
+  COMPANY: 'Company',
+};
+const SERVICE_STOP_NAMES: Record<BusServiceType, string[]> = {
+  LOCAL: ['City Market Gate', 'Central Station', 'Green Park Circle', 'Lake View Junction', 'Neighbourhood Terminal'],
+  COLLEGE: ['North Campus Gate', 'Student Hostel Stop', 'Innovation Block', 'Library Square', 'South Campus Terminal'],
+  RTC: ['RTC Complex Bay', 'Highway Junction', 'District Bus Stand', 'Interchange Plaza', 'Regional Terminal'],
+  COMPANY: ['Workplace Gate 1', 'Admin Block Stop', 'Fab Facility Gate', 'Cafeteria Junction', 'Company Depot'],
+};
+
+const routesWithServices: BusRoute[] = BASE_INITIAL_ROUTES.map((route, index) => ({
+  ...route,
+  serviceType: route.serviceType || SERVICE_SEQUENCE[index % SERVICE_SEQUENCE.length],
+}));
+
+const demoRoutes: BusRoute[] = [];
+INITIAL_COMPANIES.forEach((company) => {
+  SERVICE_SEQUENCE.forEach((serviceType, serviceIndex) => {
+    const alreadyAvailable = routesWithServices.some(
+      (route) => route.companyId === company.id && route.serviceType === serviceType,
+    );
+    if (alreadyAvailable) return;
+
+    const companyKey = company.id.replace(/^comp-/, '');
+    const routeId = `route-demo-${companyKey}-${serviceType.toLowerCase()}`;
+    const stopNames = SERVICE_STOP_NAMES[serviceType];
+    const stops = stopNames.map((name, stopIndex) => ({
+      id: `stop-demo-${companyKey}-${serviceType.toLowerCase()}-${stopIndex + 1}`,
+      routeId,
+      stopOrder: stopIndex + 1,
+      name: `Stop ${stopIndex + 1}: ${stopIndex === 0 && serviceType === 'COMPANY' ? company.busBayLocation : name}`,
+      landmark: stopIndex === 0 ? 'Designated demo food handover point' : 'Demo stop landmark',
+      isFirstStop: stopIndex === 0,
+      estimatedMinutesFromDeparture: [6, 14, 23, 34, 45][stopIndex],
+    }));
+
+    demoRoutes.push({
+      id: routeId,
+      companyId: company.id,
+      serviceType,
+      busNumber: `${serviceType === 'RTC' ? 'RTC' : serviceType === 'COLLEGE' ? 'Campus' : serviceType === 'COMPANY' ? 'Company' : 'Local'} ${serviceIndex + 1}`,
+      routeNumber: `${serviceType} · ${serviceIndex + 1}`,
+      name: `${BUS_SERVICE_META_NAME[serviceType]} ${company.code} Corridor`,
+      departurePoint: company.busBayLocation,
+      departureTime: company.shiftEndTime,
+      assignedStaffIds: [],
+      stops,
+    });
+  });
+});
+
+export const INITIAL_ROUTES: BusRoute[] = [...routesWithServices, ...demoRoutes];
 
 export const INITIAL_RESTAURANTS: Restaurant[] = [
   {

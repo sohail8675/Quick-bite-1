@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { OrderStatus, MenuItem } from '../../types';
+import { OrderStatus, MenuItem, Order } from '../../types';
+import { BUS_SERVICE_META, getOrderService } from '../../data/services';
 import { playLoudAlertSound, startRepeatingAlert, stopRepeatingAlert } from '../../utils/alertUtils';
 import {
   Store,
@@ -30,8 +31,6 @@ import {
   EyeOff,
   Building2,
   KeyRound,
-  Phone,
-  PhoneCall,
   BellRing,
   Volume2,
   VolumeX,
@@ -60,6 +59,9 @@ const PRESET_FOOD_IMAGES = [
     url: ASSETS.busDelivery,
   },
 ];
+
+const isBrowserDemoOrder = (order: Order): boolean =>
+  Boolean(order.isDemo || order.paymentMethod?.toLowerCase().includes('demo'));
 
 export const RestaurantView: React.FC = () => {
   const {
@@ -183,13 +185,14 @@ export const RestaurantView: React.FC = () => {
   // Orders for this restaurant
   const restaurantOrders = orders.filter((o) => o.restaurantId === activeRestaurant.id);
   const placedOrders = restaurantOrders.filter((o) => o.status === 'placed');
+  const hasDemoPlacedOrders = placedOrders.some(isBrowserDemoOrder);
+  const hasAlertablePlacedOrders = placedOrders.some((order) => !isBrowserDemoOrder(order));
 
   const [isAlertMuted, setIsAlertMuted] = useState(false);
-  const prevPlacedCountRef = useRef(placedOrders.length);
 
-  // When a placed order arrives, ring loud audio alert repeatedly unless muted
+  // Browser-demo orders must not trigger the legacy external-order loud alert.
   useEffect(() => {
-    if (placedOrders.length > 0 && !isAlertMuted) {
+    if (hasAlertablePlacedOrders && !isAlertMuted) {
       startRepeatingAlert(7000);
     } else {
       stopRepeatingAlert();
@@ -197,7 +200,7 @@ export const RestaurantView: React.FC = () => {
     return () => {
       stopRepeatingAlert();
     };
-  }, [placedOrders.length, isAlertMuted]);
+  }, [hasAlertablePlacedOrders, placedOrders.length, isAlertMuted]);
 
   const filteredOrders = restaurantOrders.filter((o) => {
     if (orderFilter === 'bus') return o.deliveryType === 'BUS_DELIVERY';
@@ -208,7 +211,7 @@ export const RestaurantView: React.FC = () => {
   const getNextStatusAction = (currentStatus: OrderStatus) => {
     switch (currentStatus) {
       case 'placed':
-        return { next: 'confirmed' as OrderStatus, label: 'Accept Order (Notify Customer)', icon: CheckCircle2, color: 'bg-emerald-600' };
+        return { next: 'confirmed' as OrderStatus, label: 'Accept Order', icon: CheckCircle2, color: 'bg-emerald-600' };
       case 'confirmed':
         return { next: 'cooking' as OrderStatus, label: 'Start Cooking', icon: ChefHat, color: 'bg-orange-600' };
       case 'cooking':
@@ -374,7 +377,7 @@ export const RestaurantView: React.FC = () => {
               </div>
               <p className="text-[10px] text-stone-400 font-medium truncate">
                 {restaurantTab === 'orders'
-                  ? 'Live Orders & Preparation'
+                  ? 'Demo Orders & Preparation'
                   : restaurantTab === 'menu'
                   ? 'Menu & Item Management'
                   : 'Kitchen Account & Credentials'}
@@ -465,7 +468,7 @@ export const RestaurantView: React.FC = () => {
               </button>
             </div>
 
-            {/* Urgent Loud Alert Sound & Registered Phone Notification Banner */}
+            {/* Browser-only order alert and quick acceptance */}
             {placedOrders.length > 0 && (
               <div className="bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white p-3.5 rounded-2xl shadow-lg border-2 border-red-400 space-y-2.5 animate-in fade-in duration-200">
                 <div className="flex items-start justify-between gap-2">
@@ -476,50 +479,50 @@ export const RestaurantView: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="bg-white text-red-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-md shadow-2xs">
-                          Loud Alert Ringing
+                          {hasDemoPlacedOrders ? 'Browser Demo Orders' : 'Browser Order Alert'}
                         </span>
                         <span className="text-xs font-black tracking-wide">
-                          {placedOrders.length} New Order{placedOrders.length > 1 ? 's' : ''} Received!
+                          {placedOrders.length} {hasDemoPlacedOrders ? 'Demo ' : ''}Order{placedOrders.length > 1 ? 's' : ''} Received!
                         </span>
                       </div>
                       <div className="text-[11px] text-red-100 flex items-center gap-1 mt-0.5">
-                        <PhoneCall className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-                        <span>
-                          Instant notification sent to registered phone: <strong>{activeRestaurant.phone}</strong>
-                        </span>
+                        <Info className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                        <span>Stored in this browser only. No SMS or phone notification is sent.</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() => {
-                        if (isAlertMuted) {
-                          setIsAlertMuted(false);
-                          playLoudAlertSound(1.0);
-                          showToast('Loud alert sound unmuted & playing.');
-                        } else {
-                          setIsAlertMuted(true);
-                          stopRepeatingAlert();
-                          showToast('Alert sound muted.');
-                        }
-                      }}
-                      className="px-2.5 py-1.5 bg-black/25 hover:bg-black/40 rounded-xl text-white text-[11px] font-bold flex items-center gap-1.5 border border-white/20 transition-all active:scale-95"
-                      title="Toggle Loud Alert Audio"
-                    >
-                      {isAlertMuted ? (
-                        <>
-                          <VolumeX className="w-3.5 h-3.5 text-amber-300" />
-                          <span>Unmute Sound</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
-                          <span>Mute Sound</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  {hasAlertablePlacedOrders && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => {
+                          if (isAlertMuted) {
+                            setIsAlertMuted(false);
+                            playLoudAlertSound(1.0);
+                            showToast('Browser alert sound unmuted & playing.');
+                          } else {
+                            setIsAlertMuted(true);
+                            stopRepeatingAlert();
+                            showToast('Browser alert sound muted.');
+                          }
+                        }}
+                        className="px-2.5 py-1.5 bg-black/25 hover:bg-black/40 rounded-xl text-white text-[11px] font-bold flex items-center gap-1.5 border border-white/20 transition-all active:scale-95"
+                        title="Toggle browser alert audio"
+                      >
+                        {isAlertMuted ? (
+                          <>
+                            <VolumeX className="w-3.5 h-3.5 text-amber-300" />
+                            <span>Unmute Sound</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
+                            <span>Mute Sound</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Quick Accept List in Alert Banner */}
@@ -542,12 +545,12 @@ export const RestaurantView: React.FC = () => {
                       <button
                         onClick={() => {
                           updateOrderStatus(ord.id, 'confirmed');
-                          showToast(`Order ${ord.id} Accepted! Customer status updated to 'Order Accepted' with arrival time.`);
+                          showToast(`${isBrowserDemoOrder(ord) ? 'Demo order' : 'Order'} ${ord.id} accepted. The customer status changed in this browser.`);
                         }}
                         className="px-3.5 py-1.5 bg-white text-emerald-800 hover:bg-emerald-50 font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0"
                       >
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>Accept Order (Confirm to Customer)</span>
+                        <span>Accept {isBrowserDemoOrder(ord) ? 'Demo ' : ''}Order</span>
                       </button>
                     </div>
                   ))}
@@ -564,13 +567,15 @@ export const RestaurantView: React.FC = () => {
                 <div>
                   <h4 className="text-xs font-bold text-stone-800">No active incoming orders right now</h4>
                   <p className="text-[11px] text-stone-500 mt-0.5 max-w-xs mx-auto">
-                    Orders placed by employees for {activeRestaurant.name} will appear here live with handover countdowns.
+                    Demo orders placed for {activeRestaurant.name} appear here in this browser with sample handover details.
                   </p>
                 </div>
               </div>
             ) : (
               filteredOrders.map((order) => {
                 const isBus = order.deliveryType === 'BUS_DELIVERY';
+                const service = getOrderService(order, routes);
+                const serviceName = BUS_SERVICE_META[service]?.name || 'Local Bus';
                 const isPlaced = order.status === 'placed';
                 const isConfirmed = order.status === 'confirmed';
                 const nextAction = getNextStatusAction(order.status);
@@ -586,18 +591,17 @@ export const RestaurantView: React.FC = () => {
                         : 'bg-white border-stone-200'
                     }`}
                   >
-                    {/* If Placed: Loud Alert Ringing Notice */}
                     {isPlaced && (
-                      <div className="bg-red-500 text-white px-3 py-1.5 rounded-xl flex items-center justify-between text-[11px] animate-pulse">
+                      <div className="bg-amber-500 text-stone-950 px-3 py-1.5 rounded-xl flex items-center justify-between gap-2 text-[11px]">
                         <div className="flex items-center gap-1.5">
-                          <BellRing className="w-3.5 h-3.5 text-white" />
+                          <BellRing className="w-3.5 h-3.5 text-stone-950" />
                           <span className="font-extrabold uppercase tracking-wide">
-                            Instant Alert Dispatched
+                            {isBrowserDemoOrder(order) ? 'Browser Demo Order' : 'New Order'}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 font-mono text-[10px] bg-red-700/60 px-2 py-0.5 rounded">
-                          <Phone className="w-3 h-3" />
-                          <span>{activeRestaurant.phone}</span>
+                        <div className="flex items-center gap-1 font-mono text-[10px] bg-amber-700/15 px-2 py-0.5 rounded">
+                          <Info className="w-3 h-3" />
+                          <span>{isBrowserDemoOrder(order) ? 'No external notification' : 'Local browser order'}</span>
                         </div>
                       </div>
                     )}
@@ -616,8 +620,13 @@ export const RestaurantView: React.FC = () => {
                                 : 'bg-amber-100 text-amber-900 border border-amber-200'
                             }`}
                           >
-                            {isBus ? 'Bus Delivery Handover' : 'Company Lunch Delivery'}
+                            {serviceName} · {isBus ? 'Bus Handover' : 'Company Lunch'}
                           </span>
+                          {isBrowserDemoOrder(order) && (
+                            <span className="bg-stone-100 text-stone-600 border border-stone-200 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                              Browser demo · no charge
+                            </span>
+                          )}
                           {isConfirmed && (
                             <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3 text-emerald-600" />

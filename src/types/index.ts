@@ -10,6 +10,10 @@ export interface OrderAuditEntry {
 
 export type DeliveryType = 'COMPANY_DELIVERY' | 'BUS_DELIVERY';
 
+/** Customer-facing transport services. Kept separate from the legacy delivery type
+ * so existing orders and the restaurant/admin workflows remain compatible. */
+export type BusServiceType = 'LOCAL' | 'COLLEGE' | 'RTC' | 'COMPANY';
+
 export type OrderStatus = 'placed' | 'confirmed' | 'cooking' | 'out_for_delivery' | 'delivered' | 'cancelled';
 
 export interface BusStop {
@@ -25,6 +29,7 @@ export interface BusStop {
 export interface BusRoute {
   id: string;
   companyId: string;
+  serviceType?: BusServiceType;
   busNumber: string; // e.g. "Bus 01" or plate "CP-BUS-01"
   routeNumber: string;
   name: string;
@@ -128,6 +133,10 @@ export interface Order {
   restaurantPhone?: string;
   restaurantTagline?: string;
   deliveryType: DeliveryType;
+  /** Customer-facing transport category used by the redesigned panel. */
+  serviceType?: BusServiceType;
+  /** True for orders created by the browser-only investor demo. */
+  isDemo?: boolean;
   // Specific to Bus Delivery:
   routeId?: string;
   busNumber?: string;
