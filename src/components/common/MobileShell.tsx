@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Smartphone, Monitor, LogOut, ShieldCheck, Store, User } from 'lucide-react';
+import { Smartphone, Monitor, LogOut, ShieldCheck, Store, User, Lock, ClipboardList } from 'lucide-react';
 
 interface MobileShellProps {
   children: React.ReactNode;
@@ -16,7 +16,6 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
     logout,
     isPhoneFramePreview,
     setIsPhoneFramePreview,
-    loginAdmin,
     loginCustomer,
     loginRestaurant,
   } = useApp();
@@ -58,7 +57,13 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
               {currentUserRole === 'admin' && (
                 <>
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="font-medium text-emerald-300">Admin Control Center</span>
+                  <span className="font-medium text-emerald-300">Super Admin · QB-ADMIN-0001</span>
+                </>
+              )}
+              {currentUserRole === 'ops' && (
+                <>
+                  <ClipboardList className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="font-medium text-amber-300">Operations Head · QB-OPS-00001</span>
                 </>
               )}
               <button
@@ -105,14 +110,16 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
               Demo Restaurant
             </button>
             <button
-              onClick={loginAdmin}
-              className={`px-2 py-1 rounded text-[11px] transition-colors ${
-                currentUserRole === 'admin'
+              onClick={logout}
+              className={`px-2 py-1 rounded text-[11px] transition-colors flex items-center gap-1 ${
+                currentUserRole === 'admin' || currentUserRole === 'ops'
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                   : 'text-stone-400 hover:text-stone-200 hover:bg-stone-700/50'
               }`}
+              title="Sign in with Staff ID and password"
             >
-              Demo Admin
+              <Lock className="w-3 h-3" />
+              Staff Sign In
             </button>
           </div>
 

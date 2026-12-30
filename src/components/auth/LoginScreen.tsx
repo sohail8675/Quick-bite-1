@@ -29,6 +29,7 @@ import {
   Lock,
   Smartphone,
   Loader2,
+  ClipboardList,
 } from 'lucide-react';
 
 export const LoginScreen: React.FC = () => {
@@ -41,7 +42,7 @@ export const LoginScreen: React.FC = () => {
     connectFirebaseUidToCustomer,
     signupCustomer,
     loginRestaurant,
-    loginAdmin,
+    loginStaff,
     firebaseUser,
   } = useApp();
 
@@ -74,8 +75,11 @@ export const LoginScreen: React.FC = () => {
   const [restaurantPassInput, setRestaurantPassInput] = useState('');
   const [restaurantError, setRestaurantError] = useState('');
 
-  const [showAdminModal, setShowAdminModal] = useState(false);
-  const [adminPassInput, setAdminPassInput] = useState('');
+  const [showStaffModal, setShowStaffModal] = useState(false);
+  const [staffIdInput, setStaffIdInput] = useState('');
+  const [staffPassInput, setStaffPassInput] = useState('');
+  const [staffError, setStaffError] = useState('');
+  const [staffLoading, setStaffLoading] = useState(false);
 
   // --- Phone OTP Handlers with Firebase Auth ---
   const handleSendPhoneOtp = async (e: React.FormEvent) => {
@@ -197,6 +201,36 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
+  const openStaffModal = (staffId: string) => {
+    setStaffIdInput(staffId);
+    setStaffPassInput('');
+    setStaffError('');
+    setShowStaffModal(true);
+  };
+
+  const handleStaffSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStaffError('');
+    if (!staffIdInput.trim() || !staffPassInput) {
+      setStaffError('Enter both Staff ID and Password.');
+      return;
+    }
+    setStaffLoading(true);
+    try {
+      const success = await loginStaff(staffIdInput, staffPassInput);
+      if (success) {
+        setShowStaffModal(false);
+        setStaffPassInput('');
+      } else {
+        setStaffError('Invalid Staff ID or Password.');
+      }
+    } catch (err: unknown) {
+      setStaffError(err instanceof Error ? err.message : 'Unable to sign in securely.');
+    } finally {
+      setStaffLoading(false);
+    }
+  };
+
   const fillDemoRestaurant = (id: string, pass: string) => {
     setRestaurantIdInput(id);
     setRestaurantPassInput(pass);
@@ -237,12 +271,20 @@ export const LoginScreen: React.FC = () => {
           </button>
 
           <button
-            onClick={() => {
-              setShowAdminModal(true);
-            }}
+            onClick={() => openStaffModal('QB-OPS-00001')}
+            className="h-7 px-2.5 rounded-xl bg-white border border-stone-200 hover:border-amber-300 hover:bg-amber-50 text-stone-700 hover:text-amber-950 flex items-center gap-1.5 transition-all text-xs font-semibold shadow-2xs active:scale-95"
+            title="Operations Head sign in"
+            aria-label="Operations Head sign in"
+          >
+            <ClipboardList className="w-3.5 h-3.5 text-amber-600" />
+            <span>Ops</span>
+          </button>
+
+          <button
+            onClick={() => openStaffModal('QB-ADMIN-0001')}
             className="h-7 px-2.5 rounded-xl bg-white border border-stone-200 hover:border-emerald-300 hover:bg-emerald-50 text-stone-700 hover:text-emerald-950 flex items-center gap-1.5 transition-all text-xs font-semibold shadow-2xs active:scale-95"
-            title="Open Admin Control Center"
-            aria-label="Admin Control Center"
+            title="Super Admin sign in"
+            aria-label="Super Admin sign in"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>Admin</span>
@@ -717,11 +759,11 @@ export const LoginScreen: React.FC = () => {
           </button>
           <span className="text-stone-300">·</span>
           <button
-            onClick={() => setShowAdminModal(true)}
+            onClick={() => openStaffModal('QB-ADMIN-0001')}
             className="flex items-center gap-1.5 text-stone-600 hover:text-emerald-800 font-semibold px-2.5 py-1.5 rounded-xl hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors active:scale-95"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Admin Control</span>
+            <span>Staff Sign In</span>
           </button>
         </div>
       </div>
@@ -845,15 +887,15 @@ export const LoginScreen: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL: Admin Control Center Login */}
-      {showAdminModal && (
+      {/* MODAL: Staff Sign In (Operations Head / Super Admin) */}
+      {showStaffModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-stone-200">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowAdminModal(false)}
+                  onClick={() => setShowStaffModal(false)}
                   className="p-1 -ml-1 text-stone-700 hover:text-stone-900 rounded-lg hover:bg-stone-100 flex items-center gap-1 text-xs font-bold transition-colors active:scale-95"
                   title="Back to Employee View"
                 >
@@ -862,15 +904,15 @@ export const LoginScreen: React.FC = () => {
                 </button>
                 <span className="text-stone-300">|</span>
                 <div className="w-7 h-7 rounded-lg bg-stone-900 text-white flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <Lock className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-stone-900 text-xs">Control Center</h3>
-                  <p className="text-[10px] text-stone-500">Admin access</p>
+                  <h3 className="font-bold text-stone-900 text-xs">Staff Sign In</h3>
+                  <p className="text-[10px] text-stone-500">Operations Head / Super Admin</p>
                 </div>
               </div>
               <button
-                onClick={() => setShowAdminModal(false)}
+                onClick={() => setShowStaffModal(false)}
                 className="text-stone-400 hover:text-stone-700 p-1"
                 title="Close"
               >
@@ -878,23 +920,62 @@ export const LoginScreen: React.FC = () => {
               </button>
             </div>
 
-            <div className="mt-4 space-y-3">
-              <p className="text-xs text-stone-600 leading-relaxed">
-                As System Administrator, you have full control over onboarding companies, configuring
-                bus routes & handover stops, and provisioning restaurant credentials.
+            <form onSubmit={handleStaffSubmit} className="mt-4 space-y-3">
+              <p className="text-[10px] text-stone-500 leading-relaxed">
+                Staff access is verified with your Staff ID and password. Sessions expire automatically
+                when the browser tab is closed.
               </p>
 
+              <div>
+                <label htmlFor="staff-id" className="block text-[10px] font-bold text-stone-700 mb-1">
+                  Staff ID
+                </label>
+                <input
+                  id="staff-id"
+                  type="text"
+                  autoComplete="username"
+                  value={staffIdInput}
+                  onChange={(e) => setStaffIdInput(e.target.value)}
+                  placeholder="QB-OPS-00001 or QB-ADMIN-0001"
+                  className="w-full h-10 px-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-mono font-semibold text-stone-900 focus:outline-none focus:border-stone-400"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="staff-pass" className="block text-[10px] font-bold text-stone-700 mb-1">
+                  Password
+                </label>
+                <input
+                  id="staff-pass"
+                  type="password"
+                  autoComplete="current-password"
+                  value={staffPassInput}
+                  onChange={(e) => setStaffPassInput(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full h-10 px-3 rounded-xl border border-stone-200 bg-stone-50 text-xs text-stone-900 focus:outline-none focus:border-stone-400"
+                />
+              </div>
+
+              {staffError && (
+                <div className="flex items-start gap-1.5 rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-2 text-[10px] text-rose-700">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{staffError}</span>
+                </div>
+              )}
+
               <button
-                onClick={() => {
-                  loginAdmin();
-                  setShowAdminModal(false);
-                }}
-                className="w-full h-11 bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
+                type="submit"
+                disabled={staffLoading}
+                className="w-full h-11 bg-stone-900 hover:bg-stone-800 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
               >
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Enter Admin Control Center</span>
+                {staffLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Lock className="w-4 h-4 text-emerald-400" />
+                )}
+                <span>{staffLoading ? 'Verifying...' : 'Sign In to Staff Portal'}</span>
               </button>
-            </div>
+            </form>
           </div>
         </div>
       )}

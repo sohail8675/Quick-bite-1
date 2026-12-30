@@ -1,4 +1,12 @@
-export type UserRole = 'customer' | 'restaurant' | 'admin';
+export type UserRole = 'customer' | 'restaurant' | 'ops' | 'admin';
+
+export interface OrderAuditEntry {
+  status: OrderStatus;
+  timestamp: string;
+  actorId: string;
+  actorName: string;
+  remark?: string;
+}
 
 export type DeliveryType = 'COMPANY_DELIVERY' | 'BUS_DELIVERY';
 
@@ -153,4 +161,5 @@ export interface Order {
     out_for_delivery?: string;
     delivered?: string;
   };
+  auditTrail?: OrderAuditEntry[];
 }

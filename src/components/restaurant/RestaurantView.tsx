@@ -71,7 +71,6 @@ export const RestaurantView: React.FC = () => {
     orders,
     switchRestaurant,
     createDemoOrderForRestaurant,
-    loginAdmin,
     updateOrderStatus,
     toggleMenuItemAvailability,
     addMenuItem,
@@ -173,11 +172,11 @@ export const RestaurantView: React.FC = () => {
           There are currently no partner kitchens onboarded. Use the Admin Control Center to onboard a kitchen and assign its company, route, and stop.
         </p>
         <button
-          onClick={loginAdmin}
+          onClick={logout}
           className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-2 transition-all active:scale-95"
         >
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>Open Admin Control Center</span>
+          <LogOut className="w-4 h-4" />
+          <span>Return to Sign In</span>
         </button>
       </div>
     );
