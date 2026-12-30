@@ -77,9 +77,7 @@ export const LoginScreen: React.FC = () => {
 
   const [showStaffModal, setShowStaffModal] = useState(false);
   const [staffIdInput, setStaffIdInput] = useState('');
-  const [staffPassInput, setStaffPassInput] = useState('');
   const [staffError, setStaffError] = useState('');
-  const [staffLoading, setStaffLoading] = useState(false);
 
   // --- Phone OTP Handlers with Firebase Auth ---
   const handleSendPhoneOtp = async (e: React.FormEvent) => {
@@ -201,34 +199,23 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
-  const openStaffModal = (staffId: string) => {
-    setStaffIdInput(staffId);
-    setStaffPassInput('');
+  const signInByStaffId = async (staffId: string) => {
     setStaffError('');
-    setShowStaffModal(true);
+    const success = await loginStaff(staffId);
+    if (success) {
+      setShowStaffModal(false);
+    } else {
+      setStaffError(`No staff account found for "${staffId.trim().toUpperCase()}".`);
+    }
   };
 
-  const handleStaffSubmit = async (e: React.FormEvent) => {
+  const handleStaffSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setStaffError('');
-    if (!staffIdInput.trim() || !staffPassInput) {
-      setStaffError('Enter both Staff ID and Password.');
+    if (!staffIdInput.trim()) {
+      setStaffError('Enter a Staff ID.');
       return;
     }
-    setStaffLoading(true);
-    try {
-      const success = await loginStaff(staffIdInput, staffPassInput);
-      if (success) {
-        setShowStaffModal(false);
-        setStaffPassInput('');
-      } else {
-        setStaffError('Invalid Staff ID or Password.');
-      }
-    } catch (err: unknown) {
-      setStaffError(err instanceof Error ? err.message : 'Unable to sign in securely.');
-    } finally {
-      setStaffLoading(false);
-    }
+    signInByStaffId(staffIdInput);
   };
 
   const fillDemoRestaurant = (id: string, pass: string) => {
@@ -271,7 +258,7 @@ export const LoginScreen: React.FC = () => {
           </button>
 
           <button
-            onClick={() => openStaffModal('QB-OPS-00001')}
+            onClick={() => signInByStaffId('QB-OPS-00001')}
             className="h-7 px-2.5 rounded-xl bg-white border border-stone-200 hover:border-amber-300 hover:bg-amber-50 text-stone-700 hover:text-amber-950 flex items-center gap-1.5 transition-all text-xs font-semibold shadow-2xs active:scale-95"
             title="Operations Head sign in"
             aria-label="Operations Head sign in"
@@ -281,7 +268,7 @@ export const LoginScreen: React.FC = () => {
           </button>
 
           <button
-            onClick={() => openStaffModal('QB-ADMIN-0001')}
+            onClick={() => signInByStaffId('QB-ADMIN-0001')}
             className="h-7 px-2.5 rounded-xl bg-white border border-stone-200 hover:border-emerald-300 hover:bg-emerald-50 text-stone-700 hover:text-emerald-950 flex items-center gap-1.5 transition-all text-xs font-semibold shadow-2xs active:scale-95"
             title="Super Admin sign in"
             aria-label="Super Admin sign in"
@@ -759,7 +746,11 @@ export const LoginScreen: React.FC = () => {
           </button>
           <span className="text-stone-300">·</span>
           <button
-            onClick={() => openStaffModal('QB-ADMIN-0001')}
+            onClick={() => {
+              setStaffIdInput('');
+              setStaffError('');
+              setShowStaffModal(true);
+            }}
             className="flex items-center gap-1.5 text-stone-600 hover:text-emerald-800 font-semibold px-2.5 py-1.5 rounded-xl hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors active:scale-95"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -920,41 +911,59 @@ export const LoginScreen: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleStaffSubmit} className="mt-4 space-y-3">
+            <div className="mt-4 space-y-3">
               <p className="text-[10px] text-stone-500 leading-relaxed">
-                Staff access is verified with your Staff ID and password. Sessions expire automatically
-                when the browser tab is closed.
+                Choose a staff role or type its Staff ID — no password needed in demo mode. Sessions
+                expire automatically when the browser tab is closed.
               </p>
 
-              <div>
-                <label htmlFor="staff-id" className="block text-[10px] font-bold text-stone-700 mb-1">
-                  Staff ID
-                </label>
-                <input
-                  id="staff-id"
-                  type="text"
-                  autoComplete="username"
-                  value={staffIdInput}
-                  onChange={(e) => setStaffIdInput(e.target.value)}
-                  placeholder="QB-OPS-00001 or QB-ADMIN-0001"
-                  className="w-full h-10 px-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-mono font-semibold text-stone-900 focus:outline-none focus:border-stone-400"
-                />
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => signInByStaffId('QB-OPS-00001')}
+                  className="w-full h-11 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 flex items-center justify-between px-3 transition-colors"
+                >
+                  <span className="flex items-center gap-2 text-xs font-bold">
+                    <ClipboardList className="w-4 h-4 text-amber-700" />
+                    Operations Head
+                  </span>
+                  <span className="text-[10px] font-mono font-semibold text-amber-800">QB-OPS-00001</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => signInByStaffId('QB-ADMIN-0001')}
+                  className="w-full h-11 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 flex items-center justify-between px-3 transition-colors"
+                >
+                  <span className="flex items-center gap-2 text-xs font-bold">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                    Super Admin
+                  </span>
+                  <span className="text-[10px] font-mono font-semibold text-emerald-800">QB-ADMIN-0001</span>
+                </button>
               </div>
 
-              <div>
-                <label htmlFor="staff-pass" className="block text-[10px] font-bold text-stone-700 mb-1">
-                  Password
+              <form onSubmit={handleStaffSubmit} className="space-y-2 pt-1 border-t border-stone-100">
+                <label htmlFor="staff-id" className="block text-[10px] font-bold text-stone-700">
+                  Or enter Staff ID
                 </label>
-                <input
-                  id="staff-pass"
-                  type="password"
-                  autoComplete="current-password"
-                  value={staffPassInput}
-                  onChange={(e) => setStaffPassInput(e.target.value)}
-                  placeholder="Enter password"
-                  className="w-full h-10 px-3 rounded-xl border border-stone-200 bg-stone-50 text-xs text-stone-900 focus:outline-none focus:border-stone-400"
-                />
-              </div>
+                <div className="flex gap-2">
+                  <input
+                    id="staff-id"
+                    type="text"
+                    autoComplete="off"
+                    value={staffIdInput}
+                    onChange={(e) => setStaffIdInput(e.target.value)}
+                    placeholder="QB-OPS-00001"
+                    className="flex-1 h-10 px-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-mono font-semibold text-stone-900 focus:outline-none focus:border-stone-400"
+                  />
+                  <button
+                    type="submit"
+                    className="h-10 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition-colors"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              </form>
 
               {staffError && (
                 <div className="flex items-start gap-1.5 rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-2 text-[10px] text-rose-700">
@@ -962,20 +971,7 @@ export const LoginScreen: React.FC = () => {
                   <span>{staffError}</span>
                 </div>
               )}
-
-              <button
-                type="submit"
-                disabled={staffLoading}
-                className="w-full h-11 bg-stone-900 hover:bg-stone-800 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
-              >
-                {staffLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Lock className="w-4 h-4 text-emerald-400" />
-                )}
-                <span>{staffLoading ? 'Verifying...' : 'Sign In to Staff Portal'}</span>
-              </button>
-            </form>
+            </div>
           </div>
         </div>
       )}

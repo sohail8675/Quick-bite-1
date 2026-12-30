@@ -32,8 +32,8 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import {
   clearStaffSession,
   createStaffSession,
+  getStaffAccount,
   getStaffSession,
-  verifyStaffCredentials,
   type StaffSession,
 } from '../utils/staffAuth';
 
@@ -95,7 +95,7 @@ interface AppContextType {
   loginRestaurant: (id: string, pass?: string) => boolean;
   switchRestaurant: (restaurantId: string) => void;
   createDemoOrderForRestaurant: (restaurantId: string, deliveryType?: DeliveryType) => Order;
-  loginStaff: (id: string, password: string) => Promise<boolean>;
+  loginStaff: (id: string) => Promise<boolean>;
   logout: () => void;
 
   // Admin Actions (The Control Center)
@@ -513,8 +513,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const loginStaff = async (id: string, password: string): Promise<boolean> => {
-    const account = await verifyStaffCredentials(id, password);
+  const loginStaff = async (id: string): Promise<boolean> => {
+    const account = getStaffAccount(id);
     if (!account) return false;
     const session = await createStaffSession(account);
     setCurrentStaff(session);
