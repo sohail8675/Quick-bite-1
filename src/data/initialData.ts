@@ -1,4 +1,5 @@
 import { Company, BusRoute, Restaurant, EmployeeCustomer, Order } from '../types';
+import { ASSETS } from '../utils/assets';
 
 export const INITIAL_COMPANIES: Company[] = [
   {
@@ -353,7 +354,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     cuisine: 'Executive Lunch Bowls, Wraps & Energy Snacks',
     phone: '+91 98111 22334',
     rating: 4.9,
-    image: '/src/assets/images/quickbite_thali_meal_1790144251745.jpg',
+    image: ASSETS.thaliMeal,
     companyId: 'comp-channelplay',
     routeId: 'route-cp-1',
     stopId: 'stop-cp1-1', // Assigned to Stop 1 (Handover point)
@@ -368,7 +369,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Lunch Meals',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_thali_meal_1790144251745.jpg',
+        image: ASSETS.thaliMeal,
         prepTimeMinutes: 10,
       },
       {
@@ -379,7 +380,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Quick Snacks',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+        image: ASSETS.snacksTea,
         prepTimeMinutes: 5,
       },
       {
@@ -390,7 +391,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Quick Snacks',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+        image: ASSETS.heroSnack,
         prepTimeMinutes: 8,
       },
     ],
@@ -403,7 +404,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     cuisine: 'North Indian Thalis, Roti Meals & Curries',
     phone: '+91 98450 12044',
     rating: 4.8,
-    image: '/src/assets/images/quickbite_thali_meal_1790144251745.jpg',
+    image: ASSETS.thaliMeal,
     companyId: 'comp-apex',
     routeId: 'route-apex-1',
     stopId: 'stop-a1-1', // Assigned to Stop 1 (First stop handover point!)
@@ -418,7 +419,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Lunch Meals',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_thali_meal_1790144251745.jpg',
+        image: ASSETS.thaliMeal,
         prepTimeMinutes: 15,
       },
       {
@@ -429,7 +430,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Lunch Meals',
         isVeg: false,
         available: true,
-        image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+        image: ASSETS.heroSnack,
         prepTimeMinutes: 15,
       },
       {
@@ -440,7 +441,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Lunch Meals',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+        image: ASSETS.heroSnack,
         prepTimeMinutes: 12,
       },
       {
@@ -451,7 +452,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Quick Snacks',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_thali_meal_1790144251745.jpg',
+        image: ASSETS.thaliMeal,
         prepTimeMinutes: 5,
       },
     ],
@@ -464,7 +465,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     cuisine: 'Factory Snacks, Rolls, Sandwiches & Chai',
     phone: '+91 97312 44901',
     rating: 4.7,
-    image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+    image: ASSETS.snacksTea,
     companyId: 'comp-apex',
     routeId: 'route-apex-1',
     stopId: 'stop-a1-1', // First stop handover point
@@ -479,7 +480,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Quick Snacks',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+        image: ASSETS.snacksTea,
         prepTimeMinutes: 8,
       },
       {
@@ -490,7 +491,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Quick Snacks',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+        image: ASSETS.heroSnack,
         prepTimeMinutes: 10,
       },
       {
@@ -501,7 +502,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Quick Snacks',
         isVeg: false,
         available: true,
-        image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+        image: ASSETS.snacksTea,
         prepTimeMinutes: 10,
       },
       {
@@ -512,7 +513,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Beverages',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+        image: ASSETS.snacksTea,
         prepTimeMinutes: 5,
       },
     ],
@@ -525,7 +526,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     cuisine: 'Bento Meal Boxes & Healthy Bowls',
     phone: '+91 99001 88320',
     rating: 4.9,
-    image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+    image: ASSETS.heroSnack,
     companyId: 'comp-zenith',
     routeId: 'route-zenith-1',
     stopId: 'stop-z1-1',
@@ -540,7 +541,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Lunch Meals',
         isVeg: true,
         available: true,
-        image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+        image: ASSETS.heroSnack,
         prepTimeMinutes: 12,
       },
       {
@@ -551,7 +552,7 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
         category: 'Lunch Meals',
         isVeg: false,
         available: true,
-        image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+        image: ASSETS.heroSnack,
         prepTimeMinutes: 15,
       },
     ],

@@ -15,6 +15,7 @@ import {
   FileText,
   Filter,
 } from 'lucide-react';
+import { ASSETS } from '../../utils/assets';
 import { Company, BusRoute, EmployeeCustomer, Restaurant } from '../../types';
 import {
   CustomerImportRow,
@@ -151,7 +152,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           operatingHours: r.operatingHours,
           password: r.password || 'Chef@QB2026',
           rating: 4.8,
-          image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+          image: ASSETS.heroSnack,
           createdAt: new Date().toISOString().split('T')[0],
           status: 'ACTIVE',
           menu: [
@@ -163,7 +164,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               category: 'Lunch Meals',
               isVeg: true,
               available: true,
-              image: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+              image: ASSETS.heroSnack,
               prepTimeMinutes: 10,
             },
             {
@@ -174,7 +175,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               category: 'Quick Snacks',
               isVeg: true,
               available: true,
-              image: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+              image: ASSETS.snacksTea,
               prepTimeMinutes: 7,
             },
           ],

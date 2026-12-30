@@ -6,6 +6,7 @@ import {
   confirmPhoneOtp,
   isFirebaseConfigured,
 } from '../../firebase';
+import { ASSETS } from '../../utils/assets';
 import type { ConfirmationResult, User as FirebaseUser } from 'firebase/auth';
 import {
   Utensils,
@@ -254,7 +255,7 @@ export const LoginScreen: React.FC = () => {
         {/* Visual Pill Showcase */}
         <div className="relative rounded-2xl overflow-hidden mb-5 shadow-sm border border-stone-200 bg-white">
           <img
-            src="/src/assets/images/quickbite_hero_snack_1790144235102.jpg"
+            src={ASSETS.heroSnack}
             alt="Quick Bite fresh meals"
             className="w-full h-36 object-cover"
             referrerPolicy="no-referrer"

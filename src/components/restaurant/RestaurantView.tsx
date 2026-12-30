@@ -41,23 +41,24 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { ASSETS } from '../../utils/assets';
 
 const PRESET_FOOD_IMAGES = [
   {
     name: 'Executive Thali Meal',
-    url: '/src/assets/images/quickbite_thali_meal_1790144251745.jpg',
+    url: ASSETS.thaliMeal,
   },
   {
     name: 'Hot Samosa & Masala Chai',
-    url: '/src/assets/images/quickbite_snacks_tea_1790144269844.jpg',
+    url: ASSETS.snacksTea,
   },
   {
     name: 'Workplace Lunch Bowl',
-    url: '/src/assets/images/quickbite_hero_snack_1790144235102.jpg',
+    url: ASSETS.heroSnack,
   },
   {
     name: 'Bus Delivery Express Box',
-    url: '/src/assets/images/quickbite_bus_delivery_1790144287329.jpg',
+    url: ASSETS.busDelivery,
   },
 ];
 
