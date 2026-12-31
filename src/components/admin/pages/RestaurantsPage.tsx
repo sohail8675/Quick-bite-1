@@ -4,6 +4,7 @@ import { useAdminData } from '../AdminDataContext';
 import type { AdminRestaurant, AccountStatus } from '../adminTypes';
 import { AdminButton, Badge, Card, DetailRow, Field, Modal, PageHeader, TableScroll, inputClass, selectClass, statusTone, tableCellClass, tableHeaderClass } from '../ui';
 import { formatINR, formatShortDate } from '../demoData';
+import { RestaurantManagement } from '../RestaurantManagement';
 
 const EMPTY: Omit<AdminRestaurant, 'id' | 'totalOrders' | 'revenue' | 'joinedAt' | 'image' | 'rating'> = {
   name: '', owner: '', contact: '', email: '', category: 'South Indian', radiusMeters: 500,
@@ -18,6 +19,7 @@ export const RestaurantsPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminRestaurant | null>(null);
   const [viewing, setViewing] = useState<AdminRestaurant | null>(null);
+  const [sharedMenuOpen, setSharedMenuOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
 
   const filtered = useMemo(() => data.restaurants.filter((r) => {
@@ -52,10 +54,19 @@ export const RestaurantsPage: React.FC = () => {
     notify(`${r.name}: ${msg.toLowerCase()}`);
   };
 
+  if (sharedMenuOpen) {
+    return (
+      <div className="space-y-4">
+        <AdminButton variant="outline" onClick={() => setSharedMenuOpen(false)}>Back to restaurant table</AdminButton>
+        <RestaurantManagement />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader title="Restaurants" subtitle="Kitchen partners, verification, service radius and availability"
-        actions={<AdminButton onClick={openNew}><Plus className="w-3.5 h-3.5" /> Add Restaurant</AdminButton>} />
+        actions={<><AdminButton variant="outline" onClick={() => setSharedMenuOpen(true)}>Shared kitchen menu</AdminButton><AdminButton onClick={openNew}><Plus className="w-3.5 h-3.5" /> Add Restaurant</AdminButton></>} />
 
       <Card bodyClass="!p-0">
         <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-2">

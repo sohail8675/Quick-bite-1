@@ -1,4 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { mergeOpsOrderWithSharedOrder, opsStatusToCoreStatus } from '../../utils/orderSync';
+import { restaurantToOpsRestaurant, syncOpsTransport } from '../../utils/directorySync';
 import { buildOpsDataset, formatTime, minutesFromTime } from './demoData';
 import type {
   BusCategory, JourneyStatus, OpsDataset, OpsJourney, OpsManifest, OpsNotification, OpsOrder, OrderStatus, Priority,
@@ -95,6 +98,8 @@ function shiftJourneyDataset(prev: OpsDataset, journeyId: string, delta: number,
 }
 
 export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id: string; name: string } }> = ({ children, actor = DEFAULT_ACTOR }) => {
+  const { orders: sharedOrders, restaurants: coreRestaurants, routes, updateOrderStatus: updateSharedOrderStatus } = useApp();
+  const syncedOrderIds = useRef<Set<string>>(new Set());
   const actorLabel = `${actor.name} (${actor.id})`;
   const pushAudit = (list: OpsDataset['audit'], action: string, detail: string) => createAuditEntry(list, action, detail, actorLabel);
   const [data, setData] = useState<OpsDataset>(() => {
@@ -113,6 +118,33 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* Demo remains usable without persistence. */ }
   }, [data]);
+
+  // AppContext supplies the shared orders, kitchen directory and route stops.
+  // Historical Operations orders/journeys and portal-specific handover stages remain intact.
+  useEffect(() => {
+    const nextSyncedIds = new Set(sharedOrders.map((order) => order.id));
+    const previousSyncedIds = syncedOrderIds.current;
+    syncedOrderIds.current = nextSyncedIds;
+    setData((previous) => {
+      const transport = syncOpsTransport(previous, routes);
+      const shared = sharedOrders.map((order) => mergeOpsOrderWithSharedOrder(
+        order,
+        previous.orders.find((item) => item.id === order.id),
+        routes,
+        transport.journeys,
+        transport.stops,
+      ));
+      const existing = previous.orders.filter((order) =>
+        !nextSyncedIds.has(order.id) && !previousSyncedIds.has(order.id)
+      );
+      const restaurants = coreRestaurants.map((restaurant) => restaurantToOpsRestaurant(
+        restaurant,
+        previous.restaurants.find((item) => item.id === restaurant.id),
+        routes,
+      ));
+      return { ...previous, ...transport, orders: [...shared, ...existing], restaurants };
+    });
+  }, [sharedOrders, coreRestaurants, routes]);
 
   const notify = useCallback((message: string, type: ToastItem['type'] = 'success') => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -146,6 +178,14 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
     });
   };
 
+  const syncSharedStatus = (orderId: string, status: OrderStatus, remark?: string) => {
+    const sharedOrder = sharedOrders.find((item) => item.id === orderId);
+    const nextStatus = opsStatusToCoreStatus(status);
+    if (sharedOrder && sharedOrder.status !== nextStatus) {
+      updateSharedOrderStatus(orderId, nextStatus, { id: actor.id, name: actor.name }, remark);
+    }
+  };
+
   const transitionOrder = (orderId: string, status: OrderStatus, remark?: string) => {
     const order = data.orders.find((item) => item.id === orderId);
     if (!order) { notify('Order not found.', 'error'); return; }
@@ -175,6 +215,7 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
             : previous.notifications,
       }),
     );
+    syncSharedStatus(orderId, status, remark);
     notify(`${orderId} updated to ${status.replace(/_/g, ' ')}`);
   };
 
@@ -202,6 +243,7 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
         notifications: pushNotif(previous.notifications, 'Pending Assignment', 'Normal', 'Delivery assigned', `${staff.name} assigned to ${orderId} on ${order.busName}.`, orderId, order.journeyId),
       }),
     );
+    syncSharedStatus(orderId, nextStatus, `Assigned to ${staff.name} (${staffId})`);
     notify(`${orderId} assigned to ${staff.name}${nextStatus !== order.status ? ` · ${nextStatus.replace(/_/g, ' ')}` : ''}`);
   };
 
@@ -241,6 +283,7 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
         };
       },
     );
+    syncSharedStatus(orderId, 'DELIVERED', note);
     notify(`Delivery confirmed for ${orderId}`);
   };
 
@@ -275,6 +318,7 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
         notifications: pushNotif(previous.notifications, 'Missed Delivery', 'Critical', 'Missed delivery logged', `${orderId}: ${reason}`, orderId, order.journeyId),
       }),
     );
+    syncSharedStatus(orderId, 'MISSED', `${reason}${note ? ` · ${note}` : ''}`);
     notify(`${orderId} logged as missed — resolution required`, 'info');
   };
 
@@ -474,6 +518,7 @@ export const OpsDataProvider: React.FC<{ children: React.ReactNode; actor?: { id
       audit: pushAudit(previous.audit, 'Batch Handover', `${manifestId} · ${manifest.orderIds.length} packages confirmed`),
       notifications: pushNotif(previous.notifications, 'Delivery Completed', 'Normal', 'Batch handover completed', `${manifestId} — ${manifest.orderIds.length} orders delivered at ${manifest.stopName}.`, undefined, manifest.journeyId),
     }));
+    batchOrders.forEach((order) => syncSharedStatus(order.id, 'DELIVERED', `Batch handover via ${manifestId}`));
     notify(`Batch ${manifestId} confirmed — orders updated to DELIVERED`);
   };
 

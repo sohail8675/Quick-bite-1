@@ -224,7 +224,7 @@ export const EmptyState: React.FC<{
 );
 
 export const Toast: React.FC<{ message: string; onClose: () => void }> = ({ message, onClose }) => (
-  <div className="fixed bottom-24 left-1/2 z-[100] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl bg-stone-900 px-4 py-3 text-sm text-white shadow-2xl lg:bottom-6">
+  <div className="fixed bottom-24 left-1/2 z-[100] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl bg-stone-900 px-4 py-3 text-sm text-white shadow-2xl @lg:bottom-6">
     <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
     <span className="flex-1 leading-snug">{message}</span>
     <button type="button" onClick={onClose} aria-label="Dismiss notification" className="text-stone-400 hover:text-white">

@@ -9,9 +9,9 @@ interface MobileShellProps {
 export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
   const { currentUserRole, logout } = useApp();
 
-  // Login and the customer experience are responsive workspaces, not phone mockups.
-  // Restaurant and other compact role presentations retain the original shell.
-  if (!currentUserRole || currentUserRole === 'customer') {
+  // Login is a full-screen role picker. Customer and kitchen experiences use
+  // the same mobile-first presentation, including a centered phone frame on desktop.
+  if (!currentUserRole) {
     return <div className="min-h-screen bg-[#f7f6f2]">{children}</div>;
   }
 

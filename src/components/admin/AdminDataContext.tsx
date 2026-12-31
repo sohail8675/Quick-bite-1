@@ -1,5 +1,11 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { mergeAdminOrderWithSharedOrder } from '../../utils/orderSync';
+import {
+  customerToAdminCustomer,
+  restaurantToAdminRestaurant,
+  rollupAdminDirectory,
+} from '../../utils/directorySync';
 import { buildDemoDataset } from './demoData';
 import type { AdminDataset } from './adminTypes';
 import { ToastStack, type ToastItem } from './ui';
@@ -41,7 +47,18 @@ interface AdminContextValue {
 const AdminCtx = createContext<AdminContextValue | null>(null);
 
 export const AdminDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { customers, restaurants, routes, companies } = useApp();
+  const {
+    customers: coreCustomers,
+    restaurants: coreRestaurants,
+    routes,
+    companies,
+    orders: sharedOrders,
+  } = useApp();
+  const syncedIds = useRef({
+    orders: new Set<string>(),
+    customers: new Set<string>(),
+    restaurants: new Set<string>(),
+  });
   const [data, setData] = useState<AdminDataset>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -49,7 +66,7 @@ export const AdminDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       /* ignore corrupt cache */
     }
-    return buildDemoDataset({ customers, restaurants, routes, companies });
+    return buildDemoDataset({ customers: coreCustomers, restaurants: coreRestaurants, routes, companies });
   });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -60,6 +77,50 @@ export const AdminDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       /* storage quota */
     }
   }, [data]);
+
+  // AppContext is the browser-demo source of truth for orders and directory
+  // records. Historical Admin samples remain available for reporting.
+  useEffect(() => {
+    const previousSynced = syncedIds.current;
+    const nextSynced = {
+      orders: new Set(sharedOrders.map((order) => order.id)),
+      customers: new Set(coreCustomers.map((customer) => customer.id)),
+      restaurants: new Set(coreRestaurants.map((restaurant) => restaurant.id)),
+    };
+    syncedIds.current = nextSynced;
+    setData((previous) => {
+      const shared = sharedOrders.map((order) => mergeAdminOrderWithSharedOrder(
+        order,
+        previous.orders.find((item) => item.id === order.id),
+        routes,
+      ));
+      const existingOrders = previous.orders.filter((order) =>
+        !nextSynced.orders.has(order.id) && !previousSynced.orders.has(order.id));
+      const orders = [...shared, ...existingOrders];
+
+      const sharedCustomers = coreCustomers.map((customer) => customerToAdminCustomer(
+        customer,
+        previous.customers.find((item) => item.id === customer.id),
+        companies,
+      ));
+      const existingCustomers = previous.customers.filter((customer) =>
+        !nextSynced.customers.has(customer.id) && !previousSynced.customers.has(customer.id));
+      const sharedRestaurants = coreRestaurants.map((restaurant) => restaurantToAdminRestaurant(
+        restaurant,
+        previous.restaurants.find((item) => item.id === restaurant.id),
+        routes,
+        companies,
+      ));
+      const existingRestaurants = previous.restaurants.filter((restaurant) =>
+        !nextSynced.restaurants.has(restaurant.id) && !previousSynced.restaurants.has(restaurant.id));
+      const directory = rollupAdminDirectory(
+        [...sharedCustomers, ...existingCustomers],
+        [...sharedRestaurants, ...existingRestaurants],
+        orders,
+      );
+      return { ...previous, orders, ...directory };
+    });
+  }, [sharedOrders, coreCustomers, coreRestaurants, routes, companies]);
 
   const notify = useCallback((message: string, type: ToastItem['type'] = 'success') => {
     const id = Date.now() + Math.floor(Math.random() * 1000);

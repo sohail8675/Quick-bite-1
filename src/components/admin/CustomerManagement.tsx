@@ -359,7 +359,7 @@ export const CustomerManagement: React.FC = () => {
       {/* Customer Details Modal */}
       {selectedCustomerForView && (
         <CustomerDetailsModal
-          customer={selectedCustomerForView}
+          customer={customers.find((item) => item.id === selectedCustomerForView.id) || selectedCustomerForView}
           company={companies.find((co) => co.id === selectedCustomerForView.companyId)}
           route={routes.find((r) => r.id === selectedCustomerForView.assignedRouteId)}
           orders={orders}

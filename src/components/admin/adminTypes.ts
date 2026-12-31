@@ -108,7 +108,7 @@ export interface AdminOrder {
   amount: number;
   deliveryFee: number;
   commission: number;
-  paymentMethod: 'UPI' | 'Card' | 'Cash' | 'Wallet';
+  paymentMethod: 'UPI' | 'Card' | 'Cash' | 'Wallet' | 'Demo';
   paymentStatus: 'Paid' | 'Pending' | 'Refunded';
   status: 'Delivered' | 'Placed' | 'Confirmed' | 'Preparing' | 'Out for Delivery' | 'Cancelled' | 'Missed';
   items: { name: string; qty: number; price: number }[];
