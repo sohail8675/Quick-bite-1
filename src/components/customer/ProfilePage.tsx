@@ -6,6 +6,7 @@ import {
   LogOut,
   MapPin,
   Phone,
+  ShieldCheck,
   ShoppingBag,
   User,
 } from 'lucide-react';
@@ -25,7 +26,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onNavigateTransport,
   onLogout,
 }) => {
-  const { currentCustomer, companies, orders } = useApp();
+  const { currentCustomer, companies, orders, firebaseUid } = useApp();
   const company = companies.find((item) => item.id === currentCustomer?.companyId);
   const orderCount = orders.filter((order) => order.customerId === currentCustomer?.id || order.customerEmpId === currentCustomer?.id).length;
   const initials = currentCustomer?.name.split(' ').map((part) => part[0]).join('').slice(0, 2) || 'QB';
@@ -37,7 +38,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full border-[28px] border-white/5" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-orange-400 font-display text-3xl font-black text-stone-950">{initials}</div>
-            <div className="min-w-0"><span className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-200">Employee profile</span><h1 className="mt-2 font-display text-3xl font-black tracking-tight">{currentCustomer?.name || 'Quick Bite customer'}</h1><p className="mt-2 text-sm text-emerald-50/70">{currentCustomer?.department || 'Workplace team'}</p><div className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1.5 font-mono text-xs font-bold text-emerald-50">{currentCustomer?.id || 'DEMO-EMPLOYEE'}</div></div>
+            <div className="min-w-0"><span className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-200">Employee profile</span><h1 className="mt-2 font-display text-3xl font-black tracking-tight">{currentCustomer?.name || 'Quick Bite customer'}</h1><p className="mt-2 text-sm text-emerald-50/70">{currentCustomer?.department || 'Workplace team'}</p><div className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1.5 font-mono text-xs font-bold text-emerald-50">Employee ID: {currentCustomer?.id || 'DEMO-EMPLOYEE'}</div></div>
           </div>
         </div>
         <div className="grid gap-px border-t border-white/10 bg-white/10 sm:grid-cols-3">
@@ -53,6 +54,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <div className="flex items-start justify-between gap-4 py-3.5"><dt className="flex items-center gap-2 text-sm text-stone-500"><Building2 className="h-4 w-4" /> Company</dt><dd className="text-right text-sm font-bold text-stone-800">{company?.name || 'Not selected'}</dd></div>
           <div className="flex items-start justify-between gap-4 py-3.5"><dt className="flex items-center gap-2 text-sm text-stone-500"><MapPin className="h-4 w-4" /> Workplace address</dt><dd className="max-w-[60%] text-right text-sm font-medium leading-relaxed text-stone-700">{company?.address || 'Sample address'}</dd></div>
           <div className="flex items-start justify-between gap-4 py-3.5"><dt className="flex items-center gap-2 text-sm text-stone-500"><Phone className="h-4 w-4" /> Phone</dt><dd className="text-right text-sm font-medium text-stone-700">{currentCustomer?.phone || 'Not provided'}</dd></div>
+          <div className="flex items-start justify-between gap-4 py-3.5"><dt className="flex items-center gap-2 text-sm text-stone-500"><ShieldCheck className="h-4 w-4" /> Firebase Auth UID</dt><dd className="max-w-[60%] break-all text-right font-mono text-xs font-bold text-stone-800">{currentCustomer?.firebaseUid || firebaseUid || 'Not connected · demo login'}</dd></div>
           <div className="flex items-start justify-between gap-4 py-3.5"><dt className="flex items-center gap-2 text-sm text-stone-500"><Clock className="h-4 w-4" /> Lunch window</dt><dd className="text-right text-sm font-medium text-stone-700">{company?.lunchBreakStart || 'Sample'} – {company?.lunchBreakEnd || 'Sample'}</dd></div>
         </dl>
       </section>
