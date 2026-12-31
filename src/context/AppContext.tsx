@@ -12,6 +12,7 @@ import {
   OrderItem,
   MenuItem,
   OrderAuditEntry,
+  BusServiceType,
 } from '../types';
 import { ASSETS } from '../utils/assets';
 import {
@@ -21,7 +22,8 @@ import {
   INITIAL_CUSTOMERS,
   INITIAL_ORDERS,
 } from '../data/initialData';
-import { playLoudAlertSound, stopRepeatingAlert } from '../utils/alertUtils';
+import { getRouteService, getServiceFee } from '../data/services';
+import { stopRepeatingAlert } from '../utils/alertUtils';
 import {
   auth,
   onAuthStateChanged,
@@ -70,6 +72,7 @@ interface AppContextType {
   clearCart: () => void;
   placeOrder: (details: {
     deliveryType: DeliveryType;
+    serviceType?: BusServiceType;
     routeId?: string;
     stopId?: string;
     deliveryLocationNote: string;
@@ -182,6 +185,8 @@ interface AppContextType {
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+const ROUTES_MIGRATION_KEY = 'qb_v4_routes_migrated';
+const CART_STORAGE_KEY = 'qb_v4_cart';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Load initial data from localStorage if available (v3 includes 5 stops per bus and Channel Play company)
@@ -196,7 +201,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [routes, setRoutes] = useState<BusRoute[]>(() => {
     const saved = localStorage.getItem('qb_v3_routes');
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const savedRoutes = parsed as BusRoute[];
+          // An explicitly empty saved list is a valid admin state, not a request to reseed.
+          if (savedRoutes.length === 0) return [];
+
+          const hasServiceMetadata = savedRoutes.some((route) => Boolean(route.serviceType));
+          const seedById = new Map(INITIAL_ROUTES.map((route) => [route.id, route]));
+          const normalized = savedRoutes.map((route) => ({
+            ...route,
+            serviceType: route.serviceType || seedById.get(route.id)?.serviceType || 'LOCAL',
+          }));
+          const hasMigrated = localStorage.getItem(ROUTES_MIGRATION_KEY) === 'true';
+          // Only a legacy, wholly untagged route list needs demo backfill. Once saved
+          // routes carry service metadata, deletions and admin edits remain authoritative.
+          const shouldBackfill = !hasMigrated && !hasServiceMetadata;
+          if (!shouldBackfill) return normalized;
+
+          const savedIds = new Set(normalized.map((route) => route.id));
+          const companyIds = new Set(companies.map((company) => company.id));
+          const missingDemoRoutes = INITIAL_ROUTES.filter((route) => {
+            if (!route.id.startsWith('route-demo-') || !companyIds.has(route.companyId)) return false;
+            if (savedIds.has(route.id)) return false;
+            // Do not add a second route for a service the customer already has.
+            return !normalized.some((savedRoute) =>
+              savedRoute.companyId === route.companyId
+              && getRouteService(savedRoute) === route.serviceType
+            );
+          });
+          return [...normalized, ...missingDemoRoutes];
+        }
+      } catch (e) { /* ignore malformed saved data */ }
     }
     return INITIAL_ROUTES;
   });
@@ -287,9 +324,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [selectedDeliveryType, setSelectedDeliveryType] = useState<DeliveryType>('BUS_DELIVERY');
 
-  const [cart, setCart] = useState<CartState>({
-    restaurantId: null,
-    items: [],
+  const [cart, setCart] = useState<CartState>(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<CartState>;
+        if (parsed && Array.isArray(parsed.items)) {
+          const items = parsed.items.filter((item) =>
+            item
+            && typeof item.menuItemId === 'string'
+            && typeof item.name === 'string'
+            && typeof item.price === 'number'
+            && Number.isFinite(item.price)
+            && typeof item.quantity === 'number'
+            && Number.isFinite(item.quantity)
+            && item.quantity > 0
+          ).map((item) => ({ ...item, quantity: Math.max(1, Math.floor(item.quantity)) }));
+          const restaurantId = typeof parsed.restaurantId === 'string' ? parsed.restaurantId : null;
+          return restaurantId && items.length > 0 ? { restaurantId, items } : { restaurantId: null, items: [] };
+        }
+      }
+    } catch (e) { /* ignore malformed or unavailable cart storage */ }
+    return { restaurantId: null, items: [] };
   });
 
   const [isPhoneFramePreview, setIsPhoneFramePreview] = useState<boolean>(true);
@@ -301,6 +357,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     localStorage.setItem('qb_v3_routes', JSON.stringify(routes));
+    localStorage.setItem(ROUTES_MIGRATION_KEY, 'true');
   }, [routes]);
 
   useEffect(() => {
@@ -314,6 +371,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('qb_v3_orders', JSON.stringify(orders));
   }, [orders]);
+
+  useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+  }, [cart]);
 
   useEffect(() => {
     if (currentUserRole === 'customer' || currentUserRole === 'restaurant') {
@@ -1067,6 +1128,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const placeOrder = (details: {
     deliveryType: DeliveryType;
+    serviceType?: BusServiceType;
     routeId?: string;
     stopId?: string;
     deliveryLocationNote: string;
@@ -1082,7 +1144,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const stop = route && details.stopId ? route.stops.find((s) => s.id === details.stopId) : undefined;
 
     const subtotal = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const deliveryFee = details.deliveryType === 'BUS_DELIVERY' ? 15 : 10;
+    const serviceType = details.serviceType || (route ? getRouteService(route) : details.deliveryType === 'COMPANY_DELIVERY' ? 'COMPANY' : 'LOCAL');
+    const deliveryFee = details.deliveryType === 'COMPANY_DELIVERY' && !details.serviceType ? 10 : getServiceFee(serviceType);
     const totalAmount = subtotal + deliveryFee;
 
     const randomCode = Math.floor(10 + Math.random() * 90);
@@ -1106,6 +1169,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       restaurantPhone: restaurant?.phone,
       restaurantTagline: restaurant?.tagline,
       deliveryType: details.deliveryType,
+      serviceType,
+      isDemo: true,
       routeId: details.routeId,
       busNumber: route?.busNumber,
       routeNumber: route?.routeNumber,
@@ -1126,17 +1191,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'placed',
       handoverCode: `QB-${randomCode}`,
       createdAt: dateString,
-      paymentMethod: 'UPI / Fast Digital Pay',
-      paymentStatus: 'PAID',
-      transactionId: `TXN-${Math.floor(100000 + Math.random() * 900000)}`,
+      // Browser-only demo checkout: no payment or external notification is created.
+      paymentMethod: 'Demo checkout — no charge',
+      paymentStatus: 'PENDING',
       statusTimestamps: {
         placed: timeString,
       },
     };
 
     setOrders((prev) => [newOrder, ...prev]);
-    // Instant notification with loud alert sound to restaurant phone
-    playLoudAlertSound(0.95);
     clearCart();
     setCustomerActiveTab('orders');
     return newOrder;
@@ -1300,6 +1363,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const randomCode = Math.floor(10 + Math.random() * 90);
     const orderId = `QB-${Math.floor(1000 + Math.random() * 9000)}`;
+    const serviceType = route
+      ? getRouteService(route)
+      : deliveryType === 'COMPANY_DELIVERY' ? 'COMPANY' : 'LOCAL';
+    const deliveryFee = getServiceFee(serviceType);
 
     const now = new Date();
     const timeString = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -1318,6 +1385,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       restaurantPhone: restaurant?.phone || '+91 98400 11223',
       restaurantTagline: restaurant?.tagline || 'Fresh workplace meals',
       deliveryType,
+      serviceType,
+      isDemo: true,
       routeId: route?.id,
       busNumber: route?.busNumber,
       routeNumber: route?.routeNumber,
@@ -1347,19 +1416,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       ],
       subtotal: firstItem.price,
-      deliveryFee: deliveryType === 'BUS_DELIVERY' ? 15 : 10,
-      totalAmount: firstItem.price + (deliveryType === 'BUS_DELIVERY' ? 15 : 10),
+      deliveryFee,
+      totalAmount: firstItem.price + deliveryFee,
       status: 'placed',
       handoverCode: `QB-${randomCode}`,
       createdAt: dateString,
+      // This helper also creates a browser-only demo, never a paid/external order.
+      paymentMethod: 'Demo checkout — no charge',
+      paymentStatus: 'PENDING',
       statusTimestamps: {
         placed: timeString,
       },
     };
 
     setOrders((prev) => [newOrder, ...prev]);
-    // Instant loud notification alert to restaurant phone
-    playLoudAlertSound(0.95);
     return newOrder;
   };
 
