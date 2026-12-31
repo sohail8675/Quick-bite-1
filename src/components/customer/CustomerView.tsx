@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Building2,
-  Bus,
   ChevronDown,
   LogOut,
   Receipt,
@@ -30,13 +29,12 @@ import { Drawer, Toast, cx } from './customerUI';
 
 const NAV_ITEMS: Array<{ id: CustomerTab; label: string; icon: typeof Utensils }> = [
   { id: 'order', label: 'Menu', icon: Utensils },
-  { id: 'routes', label: 'Transport', icon: Bus },
   { id: 'orders', label: 'Orders', icon: Receipt },
   { id: 'profile', label: 'Profile', icon: User },
 ];
 
 const PAGE_TITLES: Record<CustomerTab, string> = {
-  order: 'Discover',
+  order: 'Menu',
   routes: 'Transport',
   orders: 'My orders',
   profile: 'Profile',
@@ -235,9 +233,9 @@ export const CustomerView: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#f7f6f2] text-stone-900">
-      <div className="lg:flex lg:min-h-screen">
-        <aside className="hidden w-64 shrink-0 flex-col bg-[#122f2c] px-4 py-6 text-white lg:flex">
+    <div className="@container min-h-full bg-[#f7f6f2] text-stone-900">
+      <div className="flex min-h-full flex-1 flex-col">
+        <aside className="hidden w-64 shrink-0 flex-col bg-[#122f2c] px-4 py-6 text-white @lg:flex">
           <div className="flex items-center gap-3 px-2"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-400 font-display text-lg font-black text-stone-950">QB</div><div><div className="font-display text-xl font-black tracking-tight">Quick Bite</div><div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-100/50">Customer panel</div></div></div>
           <div className="mt-8 px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-100/40">Workspace</div>
           <nav className="mt-3 space-y-1">{NAV_ITEMS.map((item) => { const Icon = item.icon; const active = customerActiveTab === item.id; return <button type="button" key={item.id} onClick={() => navigateToTab(item.id)} className={cx('flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold transition', active ? 'bg-white/10 text-orange-300' : 'text-emerald-50/60 hover:bg-white/5 hover:text-white')}><Icon className="h-5 w-5" /><span className="flex-1">{item.label}</span>{item.id === 'orders' && ongoingCount > 0 && <span className="rounded-full bg-orange-400 px-2 py-0.5 text-[10px] font-black text-stone-950">{ongoingCount}</span>}</button>; })}</nav>
@@ -247,27 +245,26 @@ export const CustomerView: React.FC = () => {
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#f7f6f2]/95 backdrop-blur-md">
-            <div className="mx-auto flex h-[72px] max-w-[1500px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-              <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-400 font-display text-sm font-black text-stone-950 lg:hidden">QB</div><div className="min-w-0"><div className="hidden text-[10px] font-bold uppercase tracking-[0.16em] text-stone-400 lg:block">Quick Bite / Customer</div><h1 className="truncate text-lg font-extrabold tracking-tight text-stone-900 lg:mt-0.5">{PAGE_TITLES[customerActiveTab]}</h1></div></div>
+            <div className="mx-auto flex h-[72px] max-w-[1500px] items-center justify-between gap-3 px-4 @sm:px-6 @lg:px-8">
+              <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-400 font-display text-sm font-black text-stone-950 @lg:hidden">QB</div><div className="min-w-0"><div className="hidden text-[10px] font-bold uppercase tracking-[0.16em] text-stone-400 @lg:block">Quick Bite / Customer</div><h1 className="truncate text-lg font-extrabold tracking-tight text-stone-900 @lg:mt-0.5">{PAGE_TITLES[customerActiveTab]}</h1></div></div>
               <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={() => setCompanyModalOpen(true)} className="hidden max-w-[230px] items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-left transition hover:border-orange-300 sm:flex"><Building2 className="h-4 w-4 shrink-0 text-orange-600" /><span className="min-w-0"><span className="block truncate text-xs font-bold text-stone-800">{company?.name || 'Select company'}</span><span className="block text-[10px] text-stone-400">Switch workplace</span></span><ChevronDown className="h-3.5 w-3.5 text-stone-400" /></button>
                 <button type="button" onClick={() => setCartOpen(true)} aria-label="Open cart" className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition hover:border-orange-300 hover:text-orange-700"><ShoppingBag className="h-5 w-5" />{cartCount > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}</button>
                 <button type="button" onClick={() => navigateToTab('profile')} aria-label="Open profile" className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#173c38] text-sm font-black text-orange-300">{currentCustomer.name.charAt(0)}</button>
               </div>
             </div>
           </header>
-          <main className="mx-auto max-w-[1500px] px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-10">
+          <main className="mx-auto max-w-[1500px] px-4 py-6 pb-28 @sm:px-6 @lg:px-8 @lg:pb-10">
             {customerActiveTab === 'order' && <MenuPage selectedService={selectedService} onSelectService={handleServiceChange} onOpenItem={setSelectedItem} onAddItem={handleAddItem} onUpdateQuantity={updateCartQuantity} onOpenCart={() => setCartOpen(true)} onNavigateTransport={() => navigateToTab('routes')} onNavigateOrders={() => navigateToTab('orders')} onSwitchCompany={() => setCompanyModalOpen(true)} />}
             {customerActiveTab === 'routes' && <TransportPage selectedService={selectedService} onSelectService={handleServiceChange} onUseRoute={handleUseRoute} />}
             {customerActiveTab === 'orders' && <OrdersPage onOpenOrder={setSelectedOrderId} onOrderFood={() => navigateToTab('order')} onNavigateTransport={() => navigateToTab('routes')} />}
-            {customerActiveTab === 'profile' && <ProfilePage onSwitchCompany={() => setCompanyModalOpen(true)} onNavigateOrders={() => navigateToTab('orders')} onNavigateTransport={() => navigateToTab('routes')} onLogout={logout} />}
+            {customerActiveTab === 'profile' && <ProfilePage onSwitchCompany={() => setCompanyModalOpen(true)} onNavigateOrders={() => navigateToTab('orders')} onLogout={logout} />}
           </main>
         </div>
 
-        <aside className="hidden w-[340px] shrink-0 border-l border-stone-200 bg-[#fbfaf7] xl:block"><div className="sticky top-0 h-screen">{renderCartPanel()}</div></aside>
+        <aside className="hidden w-[340px] shrink-0 border-l border-stone-200 bg-[#fbfaf7] @xl:block"><div className="sticky top-0 h-screen">{renderCartPanel()}</div></aside>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-stone-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">{NAV_ITEMS.map((item) => { const Icon = item.icon; const active = customerActiveTab === item.id; return <button type="button" key={item.id} onClick={() => navigateToTab(item.id)} className={cx('relative flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-bold transition', active ? 'text-orange-700' : 'text-stone-400')}><Icon className="h-5 w-5" /><span>{item.label}</span>{item.id === 'orders' && ongoingCount > 0 && <span className="absolute right-5 top-2 h-2 w-2 rounded-full bg-orange-500" />}</button>; })}</nav>
+      <nav className="fixed bottom-0 left-0 right-0 z-40 mx-auto grid h-14 w-full max-w-[420px] grid-cols-3 items-center border-t border-stone-200 bg-white/95 px-2 backdrop-blur-md">{NAV_ITEMS.map((item) => { const Icon = item.icon; const active = customerActiveTab === item.id; return <button type="button" key={item.id} onClick={() => navigateToTab(item.id)} className={cx('relative flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-bold transition', active ? 'text-orange-700' : 'text-stone-400')}><Icon className="h-5 w-5" /><span>{item.label}</span>{item.id === 'orders' && ongoingCount > 0 && <span className="absolute right-5 top-2 h-2 w-2 rounded-full bg-orange-500" />}</button>; })}</nav>
 
       {cartOpen && <Drawer onClose={() => setCartOpen(false)} label="Your bag">{renderCartPanel(() => setCartOpen(false))}</Drawer>}
       {selectedItem && <ProductDetailsModal item={selectedItem} onClose={() => setSelectedItem(null)} onAdd={handleAddItem} onUpdateQuantity={updateCartQuantity} />}

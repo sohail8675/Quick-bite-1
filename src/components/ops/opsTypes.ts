@@ -70,7 +70,7 @@ export interface OpsOrder {
   haltSeconds: number;
   items: { name: string; qty: number; price: number }[];
   amount: number;
-  paymentMethod: 'UPI' | 'Card' | 'Cash';
+  paymentMethod: 'UPI' | 'Card' | 'Cash' | 'Wallet' | 'Demo';
   paymentStatus: 'Paid' | 'Pending';
   status: OrderStatus;
   handoverCode: string;

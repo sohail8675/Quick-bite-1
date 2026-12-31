@@ -423,7 +423,7 @@ export const RestaurantManagement: React.FC = () => {
       {/* Restaurant Details Modal */}
       {selectedRestaurantForView && (
         <RestaurantDetailsModal
-          restaurant={selectedRestaurantForView}
+          restaurant={restaurants.find((item) => item.id === selectedRestaurantForView.id) || selectedRestaurantForView}
           company={companies.find((co) => co.id === selectedRestaurantForView.companyId)}
           route={routes.find((ro) => ro.id === selectedRestaurantForView.routeId)}
           orders={orders}

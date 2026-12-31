@@ -44,10 +44,10 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({ onOpenOrder, onOrderFood
 
   return (
     <div className="space-y-7">
-      <section className="flex flex-col gap-5 rounded-[28px] bg-[#173c38] p-6 text-white shadow-[0_18px_50px_-24px_rgba(23,60,56,0.65)] sm:flex-row sm:items-end sm:justify-between sm:p-8">
+      <section className="flex flex-col gap-5 rounded-[28px] bg-[#173c38] p-6 text-white shadow-[0_18px_50px_-24px_rgba(23,60,56,0.65)] @sm:flex-row @sm:items-end @sm:justify-between @sm:p-8">
         <div>
           <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-orange-200"><Receipt className="h-3.5 w-3.5" /> Your order book</div>
-          <h1 className="font-display text-3xl font-black tracking-tight sm:text-4xl">Every bite, accounted for.</h1>
+          <h1 className="font-display text-3xl font-black tracking-tight @sm:text-4xl">Every bite, accounted for.</h1>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-emerald-50/70">Follow ongoing orders and keep completed demo receipts close at hand.</p>
         </div>
         <button type="button" onClick={onOrderFood} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-400 px-5 text-sm font-extrabold text-stone-950 transition hover:bg-orange-300"><Utensils className="h-4 w-4" /> Order something fresh</button>
@@ -72,7 +72,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({ onOpenOrder, onOrderFood
           action={tab === 'ongoing' ? <div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={onOrderFood} className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-bold text-white">Browse the menu</button><button type="button" onClick={onNavigateTransport} className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-bold text-stone-700">Explore routes</button></div> : undefined}
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid gap-4 @xl:grid-cols-2">
           {visibleOrders.map((order) => {
             const service = getOrderService(order, routes);
             const currentStep = STEPS.indexOf(order.status);
@@ -80,7 +80,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({ onOpenOrder, onOrderFood
             return (
               <article key={order.id} className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm transition hover:border-orange-200 hover:shadow-md">
                 <div className={cx('h-1.5', isComplete ? 'bg-emerald-500' : order.status === 'cancelled' ? 'bg-rose-400' : 'bg-orange-400')} />
-                <div className="p-5 sm:p-6">
+                <div className="p-5 @sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs font-black text-stone-500">{order.id}</span><StatusBadge status={order.status} /></div><h2 className="mt-3 text-lg font-extrabold tracking-tight text-stone-900">{order.restaurantName}</h2><p className="mt-1 flex items-center gap-1.5 text-xs text-stone-400"><Calendar className="h-3.5 w-3.5" /> {order.createdAt}</p></div>
                     <div className="text-right"><strong className="block text-xl font-black text-stone-900">{money(order.totalAmount)}</strong><span className="mt-1 block text-[11px] font-semibold text-stone-400">Demo total</span></div>

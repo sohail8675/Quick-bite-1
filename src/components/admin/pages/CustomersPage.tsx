@@ -4,6 +4,7 @@ import { useAdminData } from '../AdminDataContext';
 import type { AdminCustomer, AccountStatus, CustomerType } from '../adminTypes';
 import { AdminButton, Badge, Card, DetailRow, Field, Modal, PageHeader, TableScroll, inputClass, selectClass, statusTone, tableCellClass, tableHeaderClass } from '../ui';
 import { exportCsv, formatINR, formatShortDate } from '../demoData';
+import { CustomerManagement } from '../CustomerManagement';
 
 const EMPTY: Omit<AdminCustomer, 'id' | 'totalOrders' | 'totalSpent' | 'joinedAt'> = {
   name: '', type: 'Company Employee', mobile: '', email: '', institution: '', status: 'Active', city: 'Narasaraopet',
@@ -17,6 +18,7 @@ export const CustomersPage: React.FC = () => {
   const [editing, setEditing] = useState<AdminCustomer | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [viewing, setViewing] = useState<AdminCustomer | null>(null);
+  const [sharedProfilesOpen, setSharedProfilesOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
 
   const filtered = useMemo(() => data.customers.filter((c) => {
@@ -58,10 +60,19 @@ export const CustomersPage: React.FC = () => {
     notify(`Exported ${filtered.length} customers to CSV`);
   };
 
+  if (sharedProfilesOpen) {
+    return (
+      <div className="space-y-4">
+        <AdminButton variant="outline" onClick={() => setSharedProfilesOpen(false)}>Back to customer table</AdminButton>
+        <CustomerManagement />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader title="Customers" subtitle="Manage commuters, customer types and account status"
-        actions={<><AdminButton variant="outline" onClick={exportData}><Download className="w-3.5 h-3.5" /> Export CSV</AdminButton><AdminButton onClick={openNew}><Plus className="w-3.5 h-3.5" /> Create Customer</AdminButton></>} />
+        actions={<><AdminButton variant="outline" onClick={() => setSharedProfilesOpen(true)}>Shared profiles</AdminButton><AdminButton variant="outline" onClick={exportData}><Download className="w-3.5 h-3.5" /> Export CSV</AdminButton><AdminButton onClick={openNew}><Plus className="w-3.5 h-3.5" /> Create Customer</AdminButton></>} />
 
       <Card bodyClass="!p-0">
         <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-2">
