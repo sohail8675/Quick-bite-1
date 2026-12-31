@@ -14,9 +14,9 @@ import {
 export const LoginScreen: React.FC = () => {
   const { restaurants, loginCustomer, loginRestaurant, loginStaff } = useApp();
 
+  const kitchen = restaurants[0];
   const enterKitchen = () => {
-    const target = restaurants[0];
-    if (target) loginRestaurant(target.id, target.password);
+    if (kitchen) loginRestaurant(kitchen.id, kitchen.password);
   };
 
   const roles = [
@@ -24,6 +24,7 @@ export const LoginScreen: React.FC = () => {
       key: 'employee',
       title: 'Employee',
       subtitle: 'Order meals on your commute',
+      demoId: 'EMP-4102',
       icon: Utensils,
       accent: 'bg-amber-100 text-amber-700',
       onClick: () => loginCustomer('EMP-4102'),
@@ -32,6 +33,7 @@ export const LoginScreen: React.FC = () => {
       key: 'kitchen',
       title: 'Kitchen Partner',
       subtitle: 'Prepare & hand over orders',
+      demoId: kitchen?.id || 'REST-CHPLAY-01',
       icon: Store,
       accent: 'bg-orange-100 text-orange-700',
       onClick: enterKitchen,
@@ -40,6 +42,7 @@ export const LoginScreen: React.FC = () => {
       key: 'ops',
       title: 'Operations Head',
       subtitle: 'Stop-wise fulfilment & dispatch',
+      demoId: 'QB-OPS-00001',
       icon: ClipboardList,
       accent: 'bg-stone-800 text-amber-300',
       onClick: () => loginStaff('QB-OPS-00001'),
@@ -48,6 +51,7 @@ export const LoginScreen: React.FC = () => {
       key: 'admin',
       title: 'Super Admin',
       subtitle: 'Platform, fleet & business control',
+      demoId: 'QB-ADMIN-0001',
       icon: ShieldCheck,
       accent: 'bg-emerald-100 text-emerald-700',
       onClick: () => loginStaff('QB-ADMIN-0001'),
@@ -55,7 +59,7 @@ export const LoginScreen: React.FC = () => {
   ];
 
   return (
-    <div className="flex-1 flex flex-col bg-stone-50 min-h-full">
+    <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col bg-stone-50">
       {/* Brand Hero */}
       <div className="relative h-60 shrink-0 overflow-hidden bg-stone-900">
         <img
@@ -127,8 +131,8 @@ export const LoginScreen: React.FC = () => {
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          {roles.map(({ key, title, subtitle, icon: Icon, accent, onClick }) => (
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {roles.map(({ key, title, subtitle, demoId, icon: Icon, accent, onClick }) => (
             <button
               key={key}
               onClick={onClick}
@@ -140,6 +144,10 @@ export const LoginScreen: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <div className="font-bold text-stone-900 text-xs">{title}</div>
                 <div className="text-[10px] text-stone-500 mt-0.5 truncate">{subtitle}</div>
+                <div className="mt-1.5 inline-flex max-w-full items-center rounded-md bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-600">
+                  <span className="mr-1 text-stone-400">Demo ID:</span>
+                  <span className="truncate">{demoId}</span>
+                </div>
               </div>
               <div className="w-7 h-7 rounded-lg bg-stone-100 group-hover:bg-amber-500 group-hover:text-stone-900 text-stone-500 flex items-center justify-center transition-colors">
                 <ArrowRight className="w-4 h-4" />

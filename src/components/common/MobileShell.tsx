@@ -9,9 +9,9 @@ interface MobileShellProps {
 export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
   const { currentUserRole, logout } = useApp();
 
-  // The customer experience is a responsive workspace, not a phone mockup.
-  // Other roles retain the original compact presentation shell.
-  if (currentUserRole === 'customer') {
+  // Login and the customer experience are responsive workspaces, not phone mockups.
+  // Restaurant and other compact role presentations retain the original shell.
+  if (!currentUserRole || currentUserRole === 'customer') {
     return <div className="min-h-screen bg-[#f7f6f2]">{children}</div>;
   }
 
